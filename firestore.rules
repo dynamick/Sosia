@@ -1,0 +1,612 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable zero-trust primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email is string &&
+             (
+               request.auth.token.email == 'michele.gobbi@gmail.com' ||
+               (
+                 exists(/databases/$(database)/documents/admin_config/admins) &&
+                 request.auth.token.email in get(/databases/$(database)/documents/admin_config/admins).data.emails
+               )
+             );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isChatIdForUser(chatId) {
+      return chatId is string &&
+             (
+               chatId.matches('^' + request.auth.uid + '__[a-zA-Z0-9_\\-]+$') ||
+               chatId.matches('^[a-zA-Z0-9_\\-]+__' + request.auth.uid + '$')
+             );
+    }
+
+    function isValidParticipantsPair(participants, chatId) {
+      return participants is list &&
+             participants.size() == 2 &&
+             participants[0] is string &&
+             participants[1] is string &&
+             participants[0].size() >= 1 &&
+             participants[1].size() >= 1 &&
+             participants[0] != participants[1] &&
+             chatId == (participants[0] + '__' + participants[1]);
+    }
+
+    function isValidFeatureArrays(data) {
+      return data.distinctiveTraits is list &&
+             data.distinctiveTraits.size() >= 1 &&
+             data.distinctiveTraits.size() <= 8 &&
+             data.distinctiveTraits[0] is string &&
+             data.distinctiveTraits[0].size() >= 1 &&
+             data.distinctiveTraits[0].size() <= 60 &&
+             data.featureVector is list &&
+             data.featureVector.size() == 8 &&
+             data.featureVector[0] is number &&
+             data.featureVector[0] >= 0.0 &&
+             data.featureVector[0] <= 1.0 &&
+             data.landmarkCoords is list &&
+             data.landmarkCoords.size() == 18 &&
+             data.landmarkCoords[0] is number &&
+             data.landmarkCoords[0] >= 0.0 &&
+             data.landmarkCoords[0] <= 1.0;
+    }
+
+    function isValidOptionalAppearance(data) {
+      return (!('eyeColor' in data) || (data.eyeColor is string && data.eyeColor.size() >= 1 && data.eyeColor.size() <= 32)) &&
+             (!('hairColor' in data) || (data.hairColor is string && data.hairColor.size() >= 1 && data.hairColor.size() <= 32)) &&
+             (!('hairStyle' in data) || (data.hairStyle is string && data.hairStyle.size() >= 1 && data.hairStyle.size() <= 32)) &&
+             (!('hairLength' in data) || (data.hairLength is string && data.hairLength.size() >= 1 && data.hairLength.size() <= 32)) &&
+             (!('gender' in data) || (data.gender is string && (data.gender == 'Female' || data.gender == 'Male')));
+    }
+
+    function isValidSosiaProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.visibility is string && (data.visibility == 'public' || data.visibility == 'private') &&
+             data.archetypeTitle is string && data.archetypeTitle.size() >= 1 && data.archetypeTitle.size() <= 100 &&
+             data.landmarkSummary is string && data.landmarkSummary.size() >= 1 && data.landmarkSummary.size() <= 500 &&
+             data.faceShape is string && data.faceShape.size() >= 1 && data.faceShape.size() <= 40 &&
+             data.eyeShape is string && data.eyeShape.size() >= 1 && data.eyeShape.size() <= 40 &&
+             data.noseProfile is string && data.noseProfile.size() >= 1 && data.noseProfile.size() <= 40 &&
+             data.jawlineType is string && data.jawlineType.size() >= 1 && data.jawlineType.size() <= 40 &&
+             (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
+             (!('portraitBase64' in data) || (data.portraitBase64 is string && data.portraitBase64.size() >= 1 && data.portraitBase64.size() <= 200000)) &&
+             isValidOptionalAppearance(data) &&
+             isValidFeatureArrays(data);
+    }
+
+    function isValidFaceScan(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.archetypeTitle is string && data.archetypeTitle.size() >= 1 && data.archetypeTitle.size() <= 100 &&
+             data.landmarkSummary is string && data.landmarkSummary.size() >= 1 && data.landmarkSummary.size() <= 500 &&
+             data.faceShape is string && data.faceShape.size() >= 1 && data.faceShape.size() <= 40 &&
+             data.eyeShape is string && data.eyeShape.size() >= 1 && data.eyeShape.size() <= 40 &&
+             data.noseProfile is string && data.noseProfile.size() >= 1 && data.noseProfile.size() <= 40 &&
+             data.jawlineType is string && data.jawlineType.size() >= 1 && data.jawlineType.size() <= 40 &&
+             data.topMatchScore is int && data.topMatchScore >= 0 && data.topMatchScore <= 100 &&
+             (!('topMatchName' in data) || (data.topMatchName is string && data.topMatchName.size() <= 80)) &&
+             (!('localPhotoPath' in data) || (data.localPhotoPath is string && data.localPhotoPath.size() <= 200)) &&
+             isValidOptionalAppearance(data) &&
+             isValidFeatureArrays(data);
+    }
+
+    function isValidSosiaChat(data, chatId) {
+      return isValidParticipantsPair(data.participants, chatId) &&
+             request.auth.uid in data.participants &&
+             data.participantNames is map &&
+             data.participantNames.size() >= 1 &&
+             data.participantNames.size() <= 2 &&
+             data.participantCities is map &&
+             data.participantCities.size() >= 1 &&
+             data.participantCities.size() <= 2 &&
+             data.similarityPercent is int &&
+             data.similarityPercent >= 0 &&
+             data.similarityPercent <= 100 &&
+             data.lastMessageText is string &&
+             data.lastMessageText.size() <= 500 &&
+             data.lastMessageSenderId is string &&
+             data.lastMessageSenderId == request.auth.uid;
+    }
+
+    function isValidChatMessage(data, chatId) {
+      return data.chatId is string &&
+             data.chatId == chatId &&
+             isValidParticipantsPair(data.participants, chatId) &&
+             request.auth.uid in data.participants &&
+             data.senderId is string &&
+             data.senderId == request.auth.uid &&
+             data.senderName is string &&
+             data.senderName.size() >= 1 &&
+             data.senderName.size() <= 60 &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 1000;
+    }
+
+    function isValidBlockedUser(data, userId, blockedUserId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.blockedUserId is string &&
+             data.blockedUserId == blockedUserId &&
+             data.blockedUserId != request.auth.uid &&
+             data.blockedDisplayName is string &&
+             data.blockedDisplayName.size() >= 1 &&
+             data.blockedDisplayName.size() <= 60;
+    }
+
+    function isValidContentReport(data) {
+      return data.reporterId is string &&
+             data.reporterId == request.auth.uid &&
+             data.reportedUserId is string &&
+             data.reportedUserId.size() >= 1 &&
+             data.reportedUserId.size() <= 128 &&
+             data.reportedUserId != request.auth.uid &&
+             data.targetType is string &&
+             (data.targetType == 'profile' || data.targetType == 'chat' || data.targetType == 'message') &&
+             data.reason is string &&
+             (
+               data.reason == 'inappropriate_photo' ||
+               data.reason == 'harassment' ||
+               data.reason == 'spam' ||
+               data.reason == 'impersonation' ||
+               data.reason == 'other'
+             ) &&
+             (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128)) &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 500));
+    }
+
+    function isValidFeatureFlags(data) {
+      return data.aiScanEnabled is bool &&
+             data.dualCompareEnabled is bool &&
+             data.playfulEstimatesEnabled is bool &&
+             data.globalAtlasEnabled is bool &&
+             data.lookalikeChatEnabled is bool &&
+             data.autoPublishFirstScanEnabled is bool &&
+             data.launchBoostVirtualProfilesEnabled is bool &&
+             data.bannerAdsEnabled is bool &&
+             data.rewardedAdsEnabled is bool &&
+             data.maintenanceMode is bool &&
+             data.dailyScanLimitPerUser is int &&
+             data.dailyScanLimitPerUser >= 0 &&
+             data.dailyScanLimitPerUser <= 1000 &&
+             data.updatedBy is string &&
+             data.updatedBy.size() >= 1 &&
+             data.updatedBy.size() <= 120;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.emails is list &&
+             data.emails.size() <= 20 &&
+             (data.emails.size() == 0 || (data.emails[0] is string && data.emails[0].size() >= 3 && data.emails[0].size() <= 120)) &&
+             data.updatedBy is string &&
+             data.updatedBy.size() >= 1 &&
+             data.updatedBy.size() <= 120;
+    }
+
+    function isValidUserTelemetry(data, userId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 30 &&
+             data.locale is string && data.locale.size() >= 1 && data.locale.size() <= 20 &&
+             data.sessionCount is int && data.sessionCount >= 1 && data.sessionCount <= 1000000 &&
+             data.totalAiScans is int && data.totalAiScans >= 0 && data.totalAiScans <= 1000000 &&
+             data.totalDualCompares is int && data.totalDualCompares >= 0 && data.totalDualCompares <= 1000000 &&
+             data.totalMatchInsights is int && data.totalMatchInsights >= 0 && data.totalMatchInsights <= 1000000 &&
+             data.totalChatMessages is int && data.totalChatMessages >= 0 && data.totalChatMessages <= 1000000 &&
+             data.estimatedInputTokens is int && data.estimatedInputTokens >= 0 && data.estimatedInputTokens <= 1000000000 &&
+             data.estimatedOutputTokens is int && data.estimatedOutputTokens >= 0 && data.estimatedOutputTokens <= 1000000000;
+    }
+
+    function isValidAiUsageEvent(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.operation is string &&
+             (data.operation == 'face_scan' || data.operation == 'dual_compare' || data.operation == 'match_insight') &&
+             data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 80 &&
+             data.usedFallback is bool &&
+             data.success is bool &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 300000 &&
+             data.inputTokens is int && data.inputTokens >= 0 && data.inputTokens <= 500000 &&
+             data.outputTokens is int && data.outputTokens >= 0 && data.outputTokens <= 500000;
+    }
+
+    // Global opt-in facial landmark profiles with portrait thumbnails
+    match /sosia_profiles/{profileId} {
+      allow get: if isSignedIn() &&
+                    isValidId(profileId) &&
+                    (request.auth.uid == profileId || (resource != null && existing().visibility == 'public') || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (existing().visibility == 'public' || existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(profileId) &&
+                       request.auth.uid == profileId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'city', 'country', 'latitude', 'longitude',
+                         'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                         'eyeShape', 'noseProfile', 'jawlineType', 'distinctiveTraits',
+                         'featureVector', 'landmarkCoords', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'city', 'country', 'latitude', 'longitude',
+                         'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                         'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
+                         'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
+                         'landmarkCoords', 'avatarUrl', 'portraitBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidSosiaProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(profileId) &&
+                       isValidSosiaProfile(incoming()) &&
+                       request.auth.uid == profileId &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'city', 'country', 'latitude', 'longitude',
+                         'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                         'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
+                         'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
+                         'landmarkCoords', 'avatarUrl', 'portraitBase64', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         // Action 1: Toggle public/private visibility
+                         incoming().diff(existing()).affectedKeys().hasOnly(['visibility', 'updatedAt']) ||
+                         // Action 2: Update profile metadata, portrait thumbnail, or refresh facial landmark signature
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'city', 'country', 'latitude', 'longitude',
+                           'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                           'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
+                           'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
+                           'landmarkCoords', 'avatarUrl', 'portraitBase64', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(profileId) &&
+                       request.auth.uid == profileId &&
+                       existing().userId == request.auth.uid;
+    }
+
+    // Private per-user facial scan history
+    match /users/{userId}/scans/{scanId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    isValidId(scanId) &&
+                    request.auth.uid == userId;
+
+      allow list: if isSignedIn() &&
+                     isValidId(userId) &&
+                     request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(scanId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                         'eyeShape', 'noseProfile', 'jawlineType', 'distinctiveTraits',
+                         'featureVector', 'landmarkCoords', 'topMatchScore', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'archetypeTitle', 'landmarkSummary', 'faceShape',
+                         'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
+                         'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
+                         'landmarkCoords', 'topMatchScore', 'topMatchName', 'localPhotoPath',
+                         'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidFaceScan(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(scanId) &&
+                       isValidFaceScan(incoming()) &&
+                       request.auth.uid == userId &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['topMatchScore', 'topMatchName']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(scanId) &&
+                       request.auth.uid == userId;
+    }
+
+    // Private 1-to-1 chats between matched Sosia users
+    match /sosia_chats/{chatId} {
+      allow get: if isSignedIn() &&
+                    isValidId(chatId) &&
+                    isChatIdForUser(chatId) &&
+                    (resource == null || request.auth.uid in existing().participants);
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in existing().participants;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       incoming().keys().hasAll([
+                         'participants', 'participantNames', 'participantCities',
+                         'similarityPercent', 'lastMessageText', 'lastMessageSenderId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'participants', 'participantNames', 'participantCities',
+                         'similarityPercent', 'lastMessageText', 'lastMessageSenderId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidSosiaChat(incoming(), chatId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       request.auth.uid in existing().participants &&
+                       incoming().participants == existing().participants &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().keys().hasOnly([
+                         'participants', 'participantNames', 'participantCities',
+                         'similarityPercent', 'lastMessageText', 'lastMessageSenderId',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'participantNames', 'participantCities', 'similarityPercent',
+                         'lastMessageText', 'lastMessageSenderId', 'updatedAt'
+                       ]) &&
+                       isValidSosiaChat(incoming(), chatId);
+
+      allow delete: if false;
+
+      // Immutable messages inside a 1-to-1 Sosia chat
+      match /messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(chatId) &&
+                      isValidId(messageId) &&
+                      isChatIdForUser(chatId) &&
+                      resource != null &&
+                      request.auth.uid in existing().participants;
+
+        allow list: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isChatIdForUser(chatId) &&
+                       request.auth.uid in existing().participants;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'chatId', 'senderId', 'senderName', 'participants', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'chatId', 'senderId', 'senderName', 'participants', 'text', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         isValidChatMessage(incoming(), chatId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Private per-user blocked users list for UGC safety
+    match /users/{userId}/blocked_users/{blockedUserId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    isValidId(blockedUserId) &&
+                    request.auth.uid == userId;
+
+      allow list: if isSignedIn() &&
+                     isValidId(userId) &&
+                     request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(blockedUserId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'blockedUserId', 'blockedDisplayName', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'blockedUserId', 'blockedDisplayName', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidBlockedUser(incoming(), userId, blockedUserId);
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidId(blockedUserId) &&
+                       request.auth.uid == userId;
+    }
+
+    // Moderation reports: any signed-in user can submit; only verified admins can review or resolve
+    match /content_reports/{reportId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'reporterId', 'reportedUserId', 'targetType', 'reason', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'reporterId', 'reportedUserId', 'targetType', 'reason',
+                         'targetId', 'details', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidContentReport(incoming());
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Remote Feature Flags readable by signed-in clients and editable exclusively by admins
+    match /app_config/feature_flags {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+                               incoming().keys().hasAll([
+                                 'aiScanEnabled', 'dualCompareEnabled', 'playfulEstimatesEnabled',
+                                 'globalAtlasEnabled', 'lookalikeChatEnabled', 'autoPublishFirstScanEnabled',
+                                 'launchBoostVirtualProfilesEnabled', 'bannerAdsEnabled', 'rewardedAdsEnabled',
+                                 'maintenanceMode', 'dailyScanLimitPerUser',
+                                 'updatedBy', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'aiScanEnabled', 'dualCompareEnabled', 'playfulEstimatesEnabled',
+                                 'globalAtlasEnabled', 'lookalikeChatEnabled', 'autoPublishFirstScanEnabled',
+                                 'launchBoostVirtualProfilesEnabled', 'bannerAdsEnabled', 'rewardedAdsEnabled',
+                                 'maintenanceMode', 'dailyScanLimitPerUser',
+                                 'updatedBy', 'updatedAt'
+                               ]) &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time &&
+                               isValidFeatureFlags(incoming());
+
+      allow delete: if false;
+    }
+
+    // Private administrator allowlist
+    match /admin_config/admins {
+      allow get: if isAdmin();
+      allow list: if false;
+
+      allow create, update: if isAdmin() &&
+                               incoming().keys().hasAll(['emails', 'updatedBy', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['emails', 'updatedBy', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time &&
+                               isValidAdminConfig(incoming());
+
+      allow delete: if false;
+    }
+
+    // Per-user installation, session & usage telemetry (owner writes own doc; admin lists all)
+    match /user_telemetry/{userId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    (request.auth.uid == userId || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'appVersion', 'locale', 'sessionCount',
+                         'totalAiScans', 'totalDualCompares', 'totalMatchInsights', 'totalChatMessages',
+                         'estimatedInputTokens', 'estimatedOutputTokens', 'firstSeenAt', 'lastActiveAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'appVersion', 'locale', 'sessionCount',
+                         'totalAiScans', 'totalDualCompares', 'totalMatchInsights', 'totalChatMessages',
+                         'estimatedInputTokens', 'estimatedOutputTokens', 'firstSeenAt', 'lastActiveAt'
+                       ]) &&
+                       incoming().firstSeenAt is timestamp &&
+                       incoming().firstSeenAt <= request.time &&
+                       incoming().lastActiveAt is timestamp &&
+                       incoming().lastActiveAt <= request.time &&
+                       isValidUserTelemetry(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().firstSeenAt == existing().firstSeenAt &&
+                       incoming().lastActiveAt is timestamp &&
+                       incoming().lastActiveAt <= request.time &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'appVersion', 'locale', 'sessionCount',
+                         'totalAiScans', 'totalDualCompares', 'totalMatchInsights', 'totalChatMessages',
+                         'estimatedInputTokens', 'estimatedOutputTokens', 'firstSeenAt', 'lastActiveAt'
+                       ]) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'appVersion', 'locale', 'sessionCount',
+                         'totalAiScans', 'totalDualCompares', 'totalMatchInsights', 'totalChatMessages',
+                         'estimatedInputTokens', 'estimatedOutputTokens', 'lastActiveAt'
+                       ]) &&
+                       isValidUserTelemetry(incoming(), userId);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       (request.auth.uid == userId || isAdmin());
+    }
+
+    // Append-only AI traffic & token usage events (users create own events; only admins read/list)
+    match /ai_usage_events/{eventId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'operation', 'modelName', 'usedFallback', 'success',
+                         'latencyMs', 'inputTokens', 'outputTokens', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'operation', 'modelName', 'usedFallback', 'success',
+                         'latencyMs', 'inputTokens', 'outputTokens', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       isValidAiUsageEvent(incoming());
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

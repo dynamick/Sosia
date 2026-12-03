@@ -1,0 +1,550 @@
+{
+  "entities": {
+    "SosiaProfile": {
+      "title": "SosiaProfile",
+      "description": "Public or private global facial landmark profile published by an authenticated user for global lookalike matching. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public alias or first name shown on match cards (1-60 chars)."
+        },
+        "city": {
+          "type": "string",
+          "description": "City name for global atlas placement (1-80 chars)."
+        },
+        "country": {
+          "type": "string",
+          "description": "Country name for global atlas placement (1-80 chars)."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Approximate city-level latitude (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Approximate city-level longitude (-180 to 180)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Whether the profile is discoverable in global lookalike searches."
+        },
+        "archetypeTitle": {
+          "type": "string",
+          "description": "AI-generated descriptive facial geometry archetype title (1-100 chars)."
+        },
+        "landmarkSummary": {
+          "type": "string",
+          "description": "Concise AI summary of unique facial landmarks (1-500 chars)."
+        },
+        "faceShape": {
+          "type": "string",
+          "description": "Classified face shape category (1-40 chars)."
+        },
+        "eyeShape": {
+          "type": "string",
+          "description": "Classified eye shape category (1-40 chars)."
+        },
+        "noseProfile": {
+          "type": "string",
+          "description": "Classified nose bridge profile (1-40 chars)."
+        },
+        "jawlineType": {
+          "type": "string",
+          "description": "Classified jawline geometry (1-40 chars)."
+        },
+        "eyeColor": {
+          "type": "string",
+          "description": "Optional canonical eye color category (1-32 chars)."
+        },
+        "hairColor": {
+          "type": "string",
+          "description": "Optional canonical hair color category (1-32 chars)."
+        },
+        "hairStyle": {
+          "type": "string",
+          "description": "Optional canonical hair texture/style category (1-32 chars)."
+        },
+        "hairLength": {
+          "type": "string",
+          "description": "Optional canonical hair length category (1-32 chars)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Female", "Male"],
+          "description": "Optional canonical gender presentation ('Female' or 'Male') used for same-sex / opposite-sex lookalike filtering."
+        },
+        "distinctiveTraits": {
+          "type": "array",
+          "description": "1 to 8 concise distinctive facial landmark tags."
+        },
+        "featureVector": {
+          "type": "array",
+          "description": "8 normalized facial geometry ratios in [0.0, 1.0] used for similarity matching."
+        },
+        "landmarkCoords": {
+          "type": "array",
+          "description": "18 normalized [x, y] values in [0.0, 1.0] representing 9 facial landmarks."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional public profile photo URL (max 500 chars)."
+        },
+        "portraitBase64": {
+          "type": "string",
+          "description": "Optional compressed JPEG portrait thumbnail encoded as Base64 (max 200000 chars) uploaded with the Global Atlas profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "city",
+        "country",
+        "latitude",
+        "longitude",
+        "visibility",
+        "archetypeTitle",
+        "landmarkSummary",
+        "faceShape",
+        "eyeShape",
+        "noseProfile",
+        "jawlineType",
+        "distinctiveTraits",
+        "featureVector",
+        "landmarkCoords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FaceScan": {
+      "title": "FaceScan",
+      "description": "Private facial landmark scan record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "archetypeTitle": {
+          "type": "string",
+          "description": "AI-generated facial geometry archetype title (1-100 chars)."
+        },
+        "landmarkSummary": {
+          "type": "string",
+          "description": "AI facial landmark analysis summary (1-500 chars)."
+        },
+        "faceShape": {
+          "type": "string",
+          "description": "Face shape classification (1-40 chars)."
+        },
+        "eyeShape": {
+          "type": "string",
+          "description": "Eye shape classification (1-40 chars)."
+        },
+        "noseProfile": {
+          "type": "string",
+          "description": "Nose bridge classification (1-40 chars)."
+        },
+        "jawlineType": {
+          "type": "string",
+          "description": "Jawline classification (1-40 chars)."
+        },
+        "eyeColor": {
+          "type": "string",
+          "description": "Optional canonical eye color category (1-32 chars)."
+        },
+        "hairColor": {
+          "type": "string",
+          "description": "Optional canonical hair color category (1-32 chars)."
+        },
+        "hairStyle": {
+          "type": "string",
+          "description": "Optional canonical hair texture/style category (1-32 chars)."
+        },
+        "hairLength": {
+          "type": "string",
+          "description": "Optional canonical hair length category (1-32 chars)."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["Female", "Male"],
+          "description": "Optional canonical gender presentation ('Female' or 'Male') detected during portrait analysis."
+        },
+        "distinctiveTraits": {
+          "type": "array",
+          "description": "1 to 8 distinctive facial landmark tags."
+        },
+        "featureVector": {
+          "type": "array",
+          "description": "8 normalized facial geometry ratios in [0.0, 1.0]."
+        },
+        "landmarkCoords": {
+          "type": "array",
+          "description": "18 normalized [x, y] values in [0.0, 1.0] representing 9 facial landmarks."
+        },
+        "topMatchScore": {
+          "type": "integer",
+          "description": "Highest global similarity match score (0 to 100) found at scan time."
+        },
+        "topMatchName": {
+          "type": "string",
+          "description": "Optional display alias of the closest global lookalike (max 80 chars)."
+        },
+        "localPhotoPath": {
+          "type": "string",
+          "description": "Optional device-local filename for thumbnail display (max 200 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        }
+      },
+      "required": [
+        "userId",
+        "archetypeTitle",
+        "landmarkSummary",
+        "faceShape",
+        "eyeShape",
+        "noseProfile",
+        "jawlineType",
+        "distinctiveTraits",
+        "featureVector",
+        "landmarkCoords",
+        "topMatchScore",
+        "createdAt"
+      ]
+    },
+    "SosiaChat": {
+      "title": "SosiaChat",
+      "description": "Private 1-to-1 chat room between two matched Sosia users, keyed by sorted participant UIDs (uidA__uidB).",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "description": "Exactly 2 sorted distinct Firebase Auth UIDs participating in the chat."
+        },
+        "participantNames": {
+          "type": "object",
+          "description": "Map from participant UID to public display alias."
+        },
+        "participantCities": {
+          "type": "object",
+          "description": "Map from participant UID to city and country label."
+        },
+        "similarityPercent": {
+          "type": "integer",
+          "description": "Facial landmark similarity percentage (0 to 100) between the two lookalikes."
+        },
+        "lastMessageText": {
+          "type": "string",
+          "description": "Preview of the most recent message (0 to 500 chars)."
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "description": "UID of the sender of the latest message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the conversation was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message."
+        }
+      },
+      "required": [
+        "participants",
+        "participantNames",
+        "participantCities",
+        "similarityPercent",
+        "lastMessageText",
+        "lastMessageSenderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SosiaChatMessage": {
+      "title": "SosiaChatMessage",
+      "description": "Immutable chat message sent within a 1-to-1 Sosia conversation, with denormalized participants array for rule isolation.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "description": "Parent SosiaChat document ID."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message author."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display alias of the message author (1-60 chars)."
+        },
+        "participants": {
+          "type": "array",
+          "description": "Denormalized sorted pair of 2 participant UIDs matching chatId."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body (1-1000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was sent."
+        }
+      },
+      "required": [
+        "chatId",
+        "senderId",
+        "senderName",
+        "participants",
+        "text",
+        "createdAt"
+      ]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User-owned block record hiding another user's profile, matches, and chats for UGC safety.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "blockedUserId": {
+          "type": "string",
+          "description": "Blocked user's Firebase Auth UID matching the document ID."
+        },
+        "blockedDisplayName": {
+          "type": "string",
+          "description": "Display alias of the blocked user (1-60 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user was blocked."
+        }
+      },
+      "required": [
+        "userId",
+        "blockedUserId",
+        "blockedDisplayName",
+        "createdAt"
+      ]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "Write-only user safety report for abusive profiles, inappropriate photos, or chat messages.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user submitting the report."
+        },
+        "reportedUserId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reported user."
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["profile", "chat", "message"],
+          "description": "Category of reported content."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["inappropriate_photo", "harassment", "spam", "impersonation", "other"],
+          "description": "Moderation reason selected by the reporter."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Optional profile or chat ID for moderation reference (max 128 chars)."
+        },
+        "details": {
+          "type": "string",
+          "description": "Optional additional context provided by the reporter (max 500 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was submitted."
+        }
+      },
+      "required": [
+        "reporterId",
+        "reportedUserId",
+        "targetType",
+        "reason",
+        "createdAt"
+      ]
+    },
+    "AppFeatureFlags": {
+      "title": "AppFeatureFlags",
+      "description": "Remote feature flag configuration document (/app_config/feature_flags) managed exclusively by app administrators and observed live by installed clients.",
+      "type": "object",
+      "properties": {
+        "aiScanEnabled": { "type": "boolean", "description": "Master switch for AI facial landmark scans." },
+        "dualCompareEnabled": { "type": "boolean", "description": "Toggle for 2-photo direct lookalike comparison." },
+        "playfulEstimatesEnabled": { "type": "boolean", "description": "Toggle for playful AI personality, beauty, lifestyle, and profession estimates." },
+        "globalAtlasEnabled": { "type": "boolean", "description": "Toggle for Global Atlas map and directory discovery." },
+        "lookalikeChatEnabled": { "type": "boolean", "description": "Toggle for 1-to-1 Sosia lookalike chats." },
+        "autoPublishFirstScanEnabled": { "type": "boolean", "description": "Toggle for automatic Global Atlas publication on first scan." },
+        "launchBoostVirtualProfilesEnabled": { "type": "boolean", "description": "Toggle for initial launch boost populating the Global Atlas with curated virtual lookalike profiles." },
+        "bannerAdsEnabled": { "type": "boolean", "description": "Toggle for Google AdMob adaptive banner ads shown above the bottom navigation bar." },
+        "rewardedAdsEnabled": { "type": "boolean", "description": "Toggle for Google AdMob rewarded video ads letting users unlock extra daily AI scans." },
+        "maintenanceMode": { "type": "boolean", "description": "When true, displays a maintenance screen to non-admin users." },
+        "dailyScanLimitPerUser": { "type": "integer", "description": "Daily AI scan quota per user (0 = unlimited, max 1000)." },
+        "updatedBy": { "type": "string", "description": "Email or display name of the administrator who last updated flags." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the last flag change." }
+      },
+      "required": [
+        "aiScanEnabled",
+        "dualCompareEnabled",
+        "playfulEstimatesEnabled",
+        "globalAtlasEnabled",
+        "lookalikeChatEnabled",
+        "autoPublishFirstScanEnabled",
+        "launchBoostVirtualProfilesEnabled",
+        "bannerAdsEnabled",
+        "rewardedAdsEnabled",
+        "maintenanceMode",
+        "dailyScanLimitPerUser",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminAccessConfig": {
+      "title": "AdminAccessConfig",
+      "description": "Private list of additional verified administrator emails (/admin_config/admins).",
+      "type": "object",
+      "properties": {
+        "emails": { "type": "array", "description": "Up to 20 lowercase verified Google emails granted admin privileges." },
+        "updatedBy": { "type": "string", "description": "Administrator who updated the allowlist." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the last update." }
+      },
+      "required": ["emails", "updatedBy", "updatedAt"]
+    },
+    "UserTelemetry": {
+      "title": "UserTelemetry",
+      "description": "Per-user installation, session, and usage counters written by the user and readable only by the user or administrators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "Display alias (1-60 chars)." },
+        "appVersion": { "type": "string", "description": "Installed app version name (1-30 chars)." },
+        "locale": { "type": "string", "description": "Device language/region tag (1-20 chars)." },
+        "sessionCount": { "type": "integer", "description": "Total recorded app sessions." },
+        "totalAiScans": { "type": "integer", "description": "Total AI portrait scans executed by this user." },
+        "totalDualCompares": { "type": "integer", "description": "Total dual-photo AI comparisons executed." },
+        "totalMatchInsights": { "type": "integer", "description": "Total AI match deep-dive insights generated." },
+        "totalChatMessages": { "type": "integer", "description": "Total chat messages sent by this user." },
+        "estimatedInputTokens": { "type": "integer", "description": "Cumulative AI input tokens attributed to this user." },
+        "estimatedOutputTokens": { "type": "integer", "description": "Cumulative AI output tokens attributed to this user." },
+        "firstSeenAt": { "type": "string", "format": "date-time", "description": "Immutable first installation/sign-in timestamp." },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Timestamp of most recent activity." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "appVersion",
+        "locale",
+        "sessionCount",
+        "totalAiScans",
+        "totalDualCompares",
+        "totalMatchInsights",
+        "totalChatMessages",
+        "estimatedInputTokens",
+        "estimatedOutputTokens",
+        "firstSeenAt",
+        "lastActiveAt"
+      ]
+    },
+    "AiUsageEvent": {
+      "title": "AiUsageEvent",
+      "description": "Append-only telemetry event for an individual Gemini AI call, readable exclusively by administrators for traffic and cost analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the caller." },
+        "operation": { "type": "string", "enum": ["face_scan", "dual_compare", "match_insight"], "description": "Type of AI operation executed." },
+        "modelName": { "type": "string", "description": "Model ID that produced the response (1-80 chars)." },
+        "usedFallback": { "type": "boolean", "description": "Whether the fallback model was required." },
+        "success": { "type": "boolean", "description": "Whether the AI call succeeded." },
+        "latencyMs": { "type": "integer", "description": "Observed round-trip latency in milliseconds (0-300000)." },
+        "inputTokens": { "type": "integer", "description": "Measured or estimated prompt tokens (0-500000)." },
+        "outputTokens": { "type": "integer", "description": "Measured or estimated output tokens (0-500000)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the AI call." }
+      },
+      "required": [
+        "userId",
+        "operation",
+        "modelName",
+        "usedFallback",
+        "success",
+        "latencyMs",
+        "inputTokens",
+        "outputTokens",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sosia_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/SosiaProfile" },
+      "description": "Global opt-in facial landmark profiles with portrait thumbnails for cross-user lookalike discovery."
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/FaceScan" },
+      "description": "Private facial landmark analysis history scoped to each authenticated user."
+    },
+    "/users/{userId}/blocked_users/{blockedUserId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Private per-user blocklist for UGC safety and moderation."
+    },
+    "/sosia_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/SosiaChat" },
+      "description": "Private 1-to-1 lookalike conversations accessible only by the two participants."
+    },
+    "/sosia_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SosiaChatMessage" },
+      "description": "Immutable chat messages inside a lookalike conversation, scoped to the two participants."
+    },
+    "/content_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "Moderation reports submitted by users and reviewed/resolved exclusively by administrators."
+    },
+    "/app_config/feature_flags": {
+      "schema": { "$ref": "#/entities/AppFeatureFlags" },
+      "description": "Live remote feature flags readable by signed-in clients and editable exclusively by administrators."
+    },
+    "/admin_config/admins": {
+      "schema": { "$ref": "#/entities/AdminAccessConfig" },
+      "description": "Administrator allowlist managed exclusively by verified administrators."
+    },
+    "/user_telemetry/{userId}": {
+      "schema": { "$ref": "#/entities/UserTelemetry" },
+      "description": "Per-user installation and usage metrics readable by owner and administrators."
+    },
+    "/ai_usage_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AiUsageEvent" },
+      "description": "Append-only AI request telemetry events readable exclusively by administrators."
+    }
+  }
+}

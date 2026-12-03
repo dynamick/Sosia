@@ -1,0 +1,6 @@
+{
+  "name": "Sosia",
+  "description": "Find your global lookalike by analyzing unique facial landmarks with AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
