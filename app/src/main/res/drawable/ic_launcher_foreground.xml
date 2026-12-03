@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/sosia_app_icon_1796197407388"
+        android:drawable="@drawable/ic_sosia_launcher_art"
         android:gravity="center" />
 </layer-list>
