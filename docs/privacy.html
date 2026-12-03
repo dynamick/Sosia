@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Sosia</title>
+  <meta name="description" content="Informativa sulla privacy ufficiale dell'app Android Sosia (com.aistudio.sosia.krmvqx): dati raccolti, analisi AI, Google AdMob, consenso GDPR e diritti dell'utente.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="Sosia Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="9" cy="10" r="2.2" stroke="#2CE0C8" stroke-width="1.8"/>
+            <circle cx="15" cy="10" r="2.2" stroke="#60A5FA" stroke-width="1.8"/>
+            <path d="M12 3C7.5 3 4.5 6.8 4.5 11.5C4.5 16.5 8 21 12 21C16 21 19.5 16.5 19.5 11.5C19.5 6.8 16.5 3 12 3Z" stroke="#F3F6FB" stroke-width="1.6"/>
+            <path d="M9.2 15.6C10.1 16.4 11 16.8 12 16.8C13 16.8 13.9 16.4 14.8 15.6" stroke="#2CE0C8" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>Sosia</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigazione principale">
+        <a href="./index.html" data-i18n="nav_home">App</a>
+        <a href="./privacy.html" class="active" data-i18n="nav_privacy">Privacy Policy</a>
+        <a href="./delete-account.html" data-i18n="nav_delete">Elimina Dati</a>
+        <div class="lang-switch" role="group" aria-label="Seleziona lingua">
+          <button type="button" class="lang-btn active" data-set-lang="it">IT</button>
+          <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-narrow">
+    <!-- ITALIANO -->
+    <div data-lang-block="it" class="visible">
+      <section class="legal-hero">
+        <span class="eyebrow">Informativa sulla Privacy</span>
+        <h1>Norme sulla Privacy di Sosia</h1>
+        <p class="legal-meta">
+          Applicazione Android: <strong>Sosia</strong> (<span class="badge-info">com.aistudio.sosia.krmvqx</span>)<br>
+          Titolare del trattamento / Sviluppatore: <strong>Michele Gobbi</strong> · Email: <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a><br>
+          Ultimo aggiornamento: <strong>Dicembre 2026</strong>
+        </p>
+      </section>
+
+      <article class="legal-card">
+        <h2>1. Introduzione</h2>
+        <p>
+          La presente Informativa sulla Privacy descrive come l'applicazione mobile <strong>Sosia</strong> raccoglie, utilizza, archivia e protegge le informazioni degli utenti in conformità con il Regolamento Generale sulla Protezione dei Dati (GDPR – UE 2016/679) e con le norme di Google Play.
+        </p>
+        <p>
+          Sosia è un'app di intrattenimento che analizza la geometria del volto tramite intelligenza artificiale per individuare somiglianze visive con altri utenti nel mondo. Le analisi prodotte hanno finalità esclusivamente ludiche e non costituiscono identificazione biometrica ufficiale.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>2. Tipologie di dati raccolti</h2>
+        <ul>
+          <li><strong>Dati dell'account (Google Sign-In / Firebase Authentication):</strong> nome visualizzato, indirizzo email, URL dell'immagine profilo Google e identificativo univoco utente (UID).</li>
+          <li><strong>Foto e descrittori geometrici del volto:</strong> le immagini selezionate volontariamente tramite la fotocamera del dispositivo o tramite Android Photo Picker (senza permessi di accesso esteso alla memoria) vengono inviate in modo cifrato ai servizi di intelligenza artificiale (Firebase AI Logic / Google Gemini) per estrarre tratti visivi generali (forma del viso, occhi, naso, mascella, colore occhi, stile dei capelli e 8 rapporti geometrici normalizzati). Se l'utente sceglie di pubblicare il proprio profilo nell'Atlante Globale, una miniatura compressa del ritratto e tali descrittori vengono salvati su Google Cloud Firestore.</li>
+          <li><strong>Posizione approssimativa (facoltativa):</strong> se autorizzata dall'utente (permesso <code>ACCESS_COARSE_LOCATION</code>) o inserita manualmente scegliendo una città, viene utilizzata esclusivamente la città approssimativa (e relative coordinate cittadine) per posizionare il profilo nell'Atlante Globale. L'app non raccoglie mai la posizione GPS precisa in tempo reale.</li>
+          <li><strong>Messaggi e sicurezza community (UGC):</strong> i messaggi scambiati nelle chat 1-a-1 tra sosia, l'elenco degli utenti bloccati e le eventuali segnalazioni di abuso inviate dall'utente sono archiviati su Cloud Firestore per erogare il servizio e garantire la moderazione.</li>
+          <li><strong>Dati tecnici e di utilizzo:</strong> conteggio delle sessioni, lingua del dispositivo, versione dell'app e statistiche aggregate sulle richieste AI per garantire affidabilità, prevenire abusi e gestire i limiti giornalieri di scansione.</li>
+          <li><strong>Dati pubblicitari (Google AdMob):</strong> identificatore pubblicitario Android (<code>AD_ID</code>), indirizzo IP e dati diagnostici/di interazione raccolti dall'SDK Google Mobile Ads per erogare banner adattivi e annunci video facoltativi con premio.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>3. Finalità e base giuridica del trattamento</h2>
+        <ul>
+          <li><strong>Erogazione delle funzionalità richieste dall'utente</strong> (esecuzione del servizio): accesso tramite Google Sign-In, analisi del ritratto con AI, salvataggio della cronologia personale, matching nell'Atlante Globale e chat 1-a-1.</li>
+          <li><strong>Consenso esplicito dell'utente:</strong> pubblicazione del profilo pubblico nell'Atlante Globale (opzionale e revocabile in qualsiasi momento), accesso a fotocamera e posizione approssimativa, e consenso alla pubblicità personalizzata/non personalizzata nello Spazio Economico Europeo e nel Regno Unito tramite Google User Messaging Platform (UMP).</li>
+          <li><strong>Legittimo interesse e sicurezza:</strong> prevenzione frodi (Firebase App Check), moderazione delle segnalazioni degli utenti, monitoraggio della stabilità e controllo dei costi infrastrutturali.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>4. Servizi di terze parti utilizzati</h2>
+        <p>Sosia non vende dati personali a terzi. Per il funzionamento tecnico e la sostenibilità del servizio utilizza esclusivamente i seguenti fornitori Google:</p>
+        <ul>
+          <li><strong>Google Firebase (Authentication, Cloud Firestore, App Check, Firebase AI Logic / Gemini):</strong> autenticazione, database cloud, sicurezza anti-abuso e analisi AI delle immagini. Consulta la <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Privacy di Firebase</a>.</li>
+          <li><strong>Google AdMob &amp; User Messaging Platform (UMP):</strong> erogazione di banner pubblicitari e annunci video facoltativi con premio per sostenere i costi di AI e hosting. Consulta le <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Norme sulla pubblicità di Google</a>.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>5. Gestione del consenso pubblicitario (GDPR / UMP)</h2>
+        <p>
+          Gli utenti residenti nello Spazio Economico Europeo (SEE) e nel Regno Unito visualizzano il modulo di consenso Google UMP al primo avvio e possono rivedere o modificare le proprie preferenze in qualsiasi momento direttamente dall'app in <strong>Profilo e Cronologia → Gestisci consenso annunci</strong>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>6. Sicurezza, conservazione ed eliminazione dei dati</h2>
+        <p>
+          Tutte le comunicazioni tra l'app e i server sono protette da crittografia in transito (HTTPS/TLS). L'accesso al database Firestore è regolato da regole di sicurezza rigorose che isolano la cronologia privata, le chat 1-a-1 e gli utenti bloccati.
+        </p>
+        <p>
+          I dati vengono conservati finché l'account resta attivo. L'utente può in qualsiasi momento:
+        </p>
+        <ul>
+          <li>Impostare il proprio profilo Atlante su <strong>Privato</strong> o rimuoverlo dalla directory globale;</li>
+          <li>Eliminare singole scansioni dalla propria cronologia;</li>
+          <li>Eliminare definitivamente il proprio account e tutti i dati associati direttamente dall'app in <strong>Profilo e Cronologia → Elimina account e dati</strong>, oppure seguendo la procedura indicata nella pagina dedicata <a href="./delete-account.html">Eliminazione Account e Dati</a>.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>7. Tutela dei minori</h2>
+        <p>
+          Sosia è destinata a un pubblico adulto (18+) e non è rivolta a bambini di età inferiore ai 13 anni (o età minima prevista dalla normativa locale). Non raccogliamo consapevolmente dati personali di minori. Qualora venissimo a conoscenza della raccolta accidentale di dati di un minore, provvederemo alla cancellazione immediata su segnalazione a <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>8. Diritti dell'utente e contatti</h2>
+        <p>
+          Ai sensi del GDPR e delle normative vigenti, hai diritto di accedere ai tuoi dati personali, richiederne la rettifica o la cancellazione, limitarne il trattamento, opporti al trattamento e revocare il consenso prestato.
+        </p>
+        <p>
+          Per qualsiasi richiesta relativa alla privacy, contatta lo sviluppatore:<br>
+          <strong>Michele Gobbi</strong> — <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>
+        </p>
+      </article>
+    </div>
+
+    <!-- ENGLISH -->
+    <div data-lang-block="en">
+      <section class="legal-hero">
+        <span class="eyebrow">Privacy Policy</span>
+        <h1>Sosia Privacy Policy</h1>
+        <p class="legal-meta">
+          Android App: <strong>Sosia</strong> (<span class="badge-info">com.aistudio.sosia.krmvqx</span>)<br>
+          Data Controller / Developer: <strong>Michele Gobbi</strong> · Email: <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a><br>
+          Last updated: <strong>December 2026</strong>
+        </p>
+      </section>
+
+      <article class="legal-card">
+        <h2>1. Overview</h2>
+        <p>
+          This Privacy Policy explains how the <strong>Sosia</strong> Android application collects, uses, stores, and protects user information in compliance with the EU General Data Protection Regulation (GDPR) and Google Play Developer Policies.
+        </p>
+        <p>
+          Sosia is an entertainment app that uses artificial intelligence to analyze facial geometry and discover visual lookalikes worldwide. All AI analyses and similarity scores are provided strictly for entertainment and do not constitute official biometric identification.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>2. Data We Collect</h2>
+        <ul>
+          <li><strong>Account Information (Google Sign-In / Firebase Authentication):</strong> display name, email address, Google profile picture URL, and Firebase User ID (UID).</li>
+          <li><strong>Photos &amp; Facial Geometry Descriptors:</strong> portraits you capture via the device camera or select through the zero-permission Android Photo Picker are transmitted securely to Firebase AI Logic (Google Gemini) to derive visual traits (face shape, eye color, hairstyle, and 8 normalized facial proportions). If you opt in to publish a Global Atlas profile, a compressed thumbnail and those descriptors are stored in Cloud Firestore.</li>
+          <li><strong>Approximate Location (Optional):</strong> if you grant <code>ACCESS_COARSE_LOCATION</code> or manually pick a city, only your approximate city and city-level coordinates are saved to place your profile on the Global Atlas. Precise GPS location is never collected.</li>
+          <li><strong>Messages &amp; Community Safety (UGC):</strong> 1-to-1 lookalike chat messages, your personal blocked-users list, and any abuse reports you submit are stored in Cloud Firestore.</li>
+          <li><strong>Usage &amp; Diagnostics:</strong> session counts, app version, device locale, and aggregate AI usage telemetry to maintain service stability and enforce daily scan quotas.</li>
+          <li><strong>Advertising Data (Google AdMob):</strong> Android Advertising ID (<code>AD_ID</code>), IP address, and ad interaction diagnostics collected by the Google Mobile Ads SDK to serve adaptive banners and optional rewarded video ads.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>3. Purpose &amp; Legal Basis</h2>
+        <ul>
+          <li><strong>Service Delivery:</strong> Google Sign-In authentication, AI portrait analysis, personal scan history, Global Atlas matching, and 1-to-1 lookalike messaging.</li>
+          <li><strong>User Consent:</strong> opting in to publish a public Global Atlas profile (reversible anytime), camera and approximate location permissions, and EEA/UK ad consent via Google User Messaging Platform (UMP).</li>
+          <li><strong>Security &amp; Moderation:</strong> anti-abuse verification (Firebase App Check), moderation of user safety reports, and infrastructure reliability.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>4. Third-Party Service Providers</h2>
+        <p>We do not sell your personal data. Sosia relies exclusively on the following Google services:</p>
+        <ul>
+          <li><strong>Google Firebase (Authentication, Cloud Firestore, App Check, Firebase AI Logic / Gemini):</strong> see <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase Privacy &amp; Security</a>.</li>
+          <li><strong>Google AdMob &amp; User Messaging Platform (UMP):</strong> serves banner ads and optional rewarded video ads to help cover AI and hosting costs. See <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google Advertising Policies</a>.</li>
+        </ul>
+      </article>
+
+      <article class="legal-card">
+        <h2>5. Advertising Consent (GDPR / UMP)</h2>
+        <p>
+          Users in the EEA and UK can review or update their ad consent preferences at any time directly inside Sosia via <strong>Profile &amp; History → Manage ad consent</strong>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>6. Security, Retention &amp; Data Deletion</h2>
+        <p>
+          All data is encrypted in transit (HTTPS/TLS) and protected by strict Firestore security rules. You can switch your Global Atlas profile to <strong>Private</strong>, delete individual scans, or permanently delete your account and all associated data directly in the app under <strong>Profile &amp; History → Delete account &amp; data</strong>, or by following our <a href="./delete-account.html">Account &amp; Data Deletion Guide</a>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>7. Children's Privacy</h2>
+        <p>
+          Sosia is intended for an adult audience (18+) and is not directed at children under 13. We do not knowingly collect personal information from children. If you believe a child has provided personal data, please contact <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a> for immediate removal.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>8. Your Rights &amp; Contact</h2>
+        <p>
+          You have the right to access, rectify, or erase your personal data, restrict or object to processing, and withdraw consent at any time.
+        </p>
+        <p>
+          Developer Contact: <strong>Michele Gobbi</strong> — <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 Sosia · Michele Gobbi</div>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./delete-account.html">Delete Account</a>
+        <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const i18n = {
+        it: { nav_home: 'App', nav_privacy: 'Privacy Policy', nav_delete: 'Elimina Dati' },
+        en: { nav_home: 'App', nav_privacy: 'Privacy Policy', nav_delete: 'Delete Data' }
+      };
+      function setLang(lang) {
+        const chosen = lang === 'en' ? 'en' : 'it';
+        document.documentElement.lang = chosen;
+        document.querySelectorAll('[data-lang-block]').forEach(el => {
+          el.classList.toggle('visible', el.getAttribute('data-lang-block') === chosen);
+        });
+        document.querySelectorAll('[data-set-lang]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-set-lang') === chosen);
+        });
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (i18n[chosen][key]) el.textContent = i18n[chosen][key];
+        });
+        try { localStorage.setItem('sosia_site_lang', chosen); } catch (e) {}
+      }
+      document.querySelectorAll('[data-set-lang]').forEach(btn => {
+        btn.addEventListener('click', () => setLang(btn.getAttribute('data-set-lang')));
+      });
+      const saved = (() => { try { return localStorage.getItem('sosia_site_lang'); } catch (e) { return null; } })();
+      setLang(saved || 'it');
+    })();
+  </script>
+</body>
+</html>

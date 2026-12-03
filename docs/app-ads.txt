@@ -1,0 +1,3 @@
+# Google AdMob app-ads.txt
+# Sostituisci pub-0000000000000000 con il tuo vero Publisher ID di Google AdMob (es. pub-1234567890123456)
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eliminazione Account e Dati — Sosia</title>
+  <meta name="description" content="Istruzioni ufficiali per eliminare il tuo account e i tuoi dati personali dall'app Android Sosia (com.aistudio.sosia.krmvqx).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="Sosia Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="9" cy="10" r="2.2" stroke="#2CE0C8" stroke-width="1.8"/>
+            <circle cx="15" cy="10" r="2.2" stroke="#60A5FA" stroke-width="1.8"/>
+            <path d="M12 3C7.5 3 4.5 6.8 4.5 11.5C4.5 16.5 8 21 12 21C16 21 19.5 16.5 19.5 11.5C19.5 6.8 16.5 3 12 3Z" stroke="#F3F6FB" stroke-width="1.6"/>
+            <path d="M9.2 15.6C10.1 16.4 11 16.8 12 16.8C13 16.8 13.9 16.4 14.8 15.6" stroke="#2CE0C8" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>Sosia</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigazione principale">
+        <a href="./index.html" data-i18n="nav_home">App</a>
+        <a href="./privacy.html" data-i18n="nav_privacy">Privacy Policy</a>
+        <a href="./delete-account.html" class="active" data-i18n="nav_delete">Elimina Dati</a>
+        <div class="lang-switch" role="group" aria-label="Seleziona lingua">
+          <button type="button" class="lang-btn active" data-set-lang="it">IT</button>
+          <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container-narrow">
+    <!-- ITALIANO -->
+    <div data-lang-block="it" class="visible">
+      <section class="legal-hero">
+        <span class="eyebrow">Controllo dei Dati</span>
+        <h1>Eliminazione Account e Dati</h1>
+        <p class="legal-meta">
+          App: <strong>Sosia</strong> (<span class="badge-info">com.aistudio.sosia.krmvqx</span>) · Sviluppatore: <strong>Michele Gobbi</strong>
+        </p>
+      </section>
+
+      <article class="legal-card">
+        <h2>Opzione 1 — Eliminazione immediata dall'app (Consigliata)</h2>
+        <ol>
+          <li>Apri l'app <strong>Sosia</strong> sul tuo dispositivo Android ed effettua l'accesso con il tuo account Google.</li>
+          <li>Vai nella scheda <strong>Profilo</strong> (icona persona nella barra inferiore).</li>
+          <li>Scorri fino alla sezione <strong>Privacy e Account</strong>.</li>
+          <li>Tocca <strong>Elimina account e dati</strong> e conferma l'operazione nella finestra di dialogo.</li>
+        </ol>
+        <p>
+          La cancellazione viene eseguita <strong>immediatamente</strong> sia sul dispositivo sia sui server cloud Firebase.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>Opzione 2 — Richiesta via email (se hai già disinstallato l'app)</h2>
+        <p>
+          Se non hai più accesso all'app installata, puoi richiedere l'eliminazione completa del tuo account o di specifici dati inviando un'email dall'indirizzo Google usato su Sosia a:
+        </p>
+        <p>
+          <a class="btn btn-primary" href="mailto:michele.gobbi@gmail.com?subject=Richiesta%20eliminazione%20account%20Sosia">Invia richiesta a michele.gobbi@gmail.com</a>
+        </p>
+        <p>
+          Specifica nell'oggetto <em>"Richiesta eliminazione account Sosia"</em>. Le richieste via email vengono elaborate entro un massimo di <strong>7 giorni lavorativi</strong>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>Quali dati vengono eliminati</h2>
+        <ul>
+          <li><strong>Account Firebase Authentication:</strong> rimozione definitiva dell'account associato al tuo Google Sign-In.</li>
+          <li><strong>Profilo pubblico/privato Atlante Globale:</strong> eliminazione di nome visualizzato, città approssimativa, firma geometrica facciale e miniatura del ritratto.</li>
+          <li><strong>Cronologia scansioni e foto locali:</strong> cancellazione di tutte le scansioni salvate su Cloud Firestore e delle miniature memorizzate sul dispositivo.</li>
+          <li><strong>Elenco utenti bloccati e telemetria account:</strong> rimozione completa dei record associati al tuo UID.</li>
+        </ul>
+        <p>
+          <em>Nota:</em> eventuali segnalazioni di abuso inviate per la sicurezza della community possono essere conservate in forma anonimizzata/minimizzata per il tempo strettamente necessario alla gestione della moderazione e agli obblighi di legge.
+        </p>
+      </article>
+    </div>
+
+    <!-- ENGLISH -->
+    <div data-lang-block="en">
+      <section class="legal-hero">
+        <span class="eyebrow">Data Controls</span>
+        <h1>Account &amp; Data Deletion</h1>
+        <p class="legal-meta">
+          App: <strong>Sosia</strong> (<span class="badge-info">com.aistudio.sosia.krmvqx</span>) · Developer: <strong>Michele Gobbi</strong>
+        </p>
+      </section>
+
+      <article class="legal-card">
+        <h2>Option 1 — Instant In-App Deletion (Recommended)</h2>
+        <ol>
+          <li>Open the <strong>Sosia</strong> app on Android and sign in with your Google account.</li>
+          <li>Navigate to the <strong>Profile</strong> tab (bottom navigation bar).</li>
+          <li>Scroll down to the <strong>Privacy &amp; Account</strong> card.</li>
+          <li>Tap <strong>Delete account &amp; data</strong> and confirm in the prompt.</li>
+        </ol>
+        <p>
+          Deletion takes effect <strong>immediately</strong> on both your device and Firebase cloud servers.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>Option 2 — Email Request (If you uninstalled the app)</h2>
+        <p>
+          If you no longer have the app installed, email us from the Google address linked to your Sosia account:
+        </p>
+        <p>
+          <a class="btn btn-primary" href="mailto:michele.gobbi@gmail.com?subject=Sosia%20Account%20Deletion%20Request">Email michele.gobbi@gmail.com</a>
+        </p>
+        <p>
+          Use the subject line <em>"Sosia Account Deletion Request"</em>. Email deletion requests are completed within <strong>7 business days</strong>.
+        </p>
+      </article>
+
+      <article class="legal-card">
+        <h2>Data Removed Upon Deletion</h2>
+        <ul>
+          <li><strong>Firebase Authentication account:</strong> permanently deleted.</li>
+          <li><strong>Global Atlas profile:</strong> display alias, approximate city, facial geometry signature, and compressed portrait thumbnail are removed.</li>
+          <li><strong>Scan history &amp; local thumbnails:</strong> all cloud scan documents and device-local cached portraits are wiped.</li>
+          <li><strong>Blocked users list &amp; account telemetry:</strong> removed from Cloud Firestore.</li>
+        </ul>
+        <p>
+          <em>Note:</em> community abuse/moderation reports submitted to keep users safe may be retained in minimal form only as long as required for moderation and legal compliance.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 Sosia · Michele Gobbi</div>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./delete-account.html">Delete Account</a>
+        <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const i18n = {
+        it: { nav_home: 'App', nav_privacy: 'Privacy Policy', nav_delete: 'Elimina Dati' },
+        en: { nav_home: 'App', nav_privacy: 'Privacy Policy', nav_delete: 'Delete Data' }
+      };
+      function setLang(lang) {
+        const chosen = lang === 'en' ? 'en' : 'it';
+        document.documentElement.lang = chosen;
+        document.querySelectorAll('[data-lang-block]').forEach(el => {
+          el.classList.toggle('visible', el.getAttribute('data-lang-block') === chosen);
+        });
+        document.querySelectorAll('[data-set-lang]').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-set-lang') === chosen);
+        });
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (i18n[chosen][key]) el.textContent = i18n[chosen][key];
+        });
+        try { localStorage.setItem('sosia_site_lang', chosen); } catch (e) {}
+      }
+      document.querySelectorAll('[data-set-lang]').forEach(btn => {
+        btn.addEventListener('click', () => setLang(btn.getAttribute('data-set-lang')));
+      });
+      const saved = (() => { try { return localStorage.getItem('sosia_site_lang'); } catch (e) { return null; } })();
+      setLang(saved || 'it');
+    })();
+  </script>
+</body>
+</html>
