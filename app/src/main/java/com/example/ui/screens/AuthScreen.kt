@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,9 +22,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FaceRetouchingNatural
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.VerifiedUser
+import com.example.ui.icons.FaceRetouchingNatural
+import com.example.ui.icons.Public
+import com.example.ui.icons.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +58,8 @@ import com.example.R
 import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
 import com.example.ui.components.PrivacyAndSafetyDialog
+import com.example.ui.theme.LocalSosiaDesignTokens
+import com.example.ui.theme.SosiaDesignSystem
 
 @Composable
 fun AuthScreen(
@@ -65,6 +68,8 @@ fun AuthScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val tokens = LocalSosiaDesignTokens.current
+    val isTinder = tokens.designSystem == SosiaDesignSystem.TINDER
 
     var isSigningIn by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
@@ -119,13 +124,13 @@ fun AuthScreen(
                                     Brush.verticalGradient(
                                         colors = listOf(
                                             Color.Transparent,
-                                            Color(0xFF0E1118).copy(alpha = 0.82f),
+                                            tokens.darkOverlaySurface.copy(alpha = 0.84f),
                                         ),
                                     ),
                                 ),
                         )
                         Surface(
-                            color = Color(0xFF0E1118).copy(alpha = 0.72f),
+                            color = tokens.darkOverlaySurface.copy(alpha = 0.74f),
                             shape = RoundedCornerShape(50),
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -134,14 +139,14 @@ fun AuthScreen(
                             Text(
                                 text = stringResource(R.string.auth_eyebrow),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color(0xFF2CE0C8),
+                                color = tokens.canvasAccent,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
                         Text(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.displayLarge,
-                            color = Color(0xFFF5F2EC),
+                            color = tokens.darkCardInk,
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
                                 .padding(20.dp),
@@ -200,6 +205,7 @@ fun AuthScreen(
                         }
                     }
 
+                    val ctaShape = RoundedCornerShape(tokens.ctaCornerRadius)
                     Button(
                         onClick = {
                             authError = null
@@ -222,33 +228,61 @@ fun AuthScreen(
                             )
                         },
                         enabled = !isSigningIn,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                        shape = ctaShape,
+                        contentPadding = if (isTinder) PaddingValues(0.dp) else ButtonDefaults.ContentPadding,
+                        colors = if (isTinder) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f),
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp)
                             .minimumInteractiveComponentSize()
                             .testTag("google_sign_in_button"),
                     ) {
-                        if (isSigningIn) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.5.dp,
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.auth_signing_in),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.auth_google_button),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
+                        Row(
+                            modifier = if (isTinder) {
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        brush = Brush.horizontalGradient(
+                                            colors = listOf(tokens.ctaGradientStart, tokens.ctaGradientEnd),
+                                        ),
+                                        shape = ctaShape,
+                                    )
+                                    .padding(horizontal = 24.dp)
+                            } else {
+                                Modifier
+                            },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isSigningIn) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth = 2.5.dp,
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = stringResource(R.string.auth_signing_in),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.auth_google_button),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
                         }
                     }
 

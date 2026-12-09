@@ -84,6 +84,24 @@ service cloud.firestore {
              (!('gender' in data) || (data.gender is string && (data.gender == 'Female' || data.gender == 'Male')));
     }
 
+    function isValidLoyaltyTier(value) {
+      return value is string &&
+             (value == 'explorer' || value == 'seeker' || value == 'globetrotter' || value == 'legend');
+    }
+
+    function isValidLoyaltyStatus(data, userId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 3650 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 3650 &&
+             data.totalCheckIns is int && data.totalCheckIns >= 0 && data.totalCheckIns <= 10000 &&
+             data.lastCheckInDate is string && data.lastCheckInDate.size() <= 10 &&
+             data.recentCheckInDates is list && data.recentCheckInDates.size() <= 7 &&
+             (data.recentCheckInDates.size() == 0 || (data.recentCheckInDates[0] is string && data.recentCheckInDates[0].size() <= 10)) &&
+             isValidLoyaltyTier(data.loyaltyTier);
+    }
+
     function isValidSosiaProfile(data) {
       return data.userId is string &&
              data.userId == request.auth.uid &&
@@ -101,6 +119,8 @@ service cloud.firestore {
              data.jawlineType is string && data.jawlineType.size() >= 1 && data.jawlineType.size() <= 40 &&
              (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
              (!('portraitBase64' in data) || (data.portraitBase64 is string && data.portraitBase64.size() >= 1 && data.portraitBase64.size() <= 200000)) &&
+             (!('loyaltyTier' in data) || isValidLoyaltyTier(data.loyaltyTier)) &&
+             (!('loyaltyStreakDays' in data) || (data.loyaltyStreakDays is int && data.loyaltyStreakDays >= 0 && data.loyaltyStreakDays <= 3650)) &&
              isValidOptionalAppearance(data) &&
              isValidFeatureArrays(data);
     }
@@ -197,10 +217,12 @@ service cloud.firestore {
              data.launchBoostVirtualProfilesEnabled is bool &&
              data.bannerAdsEnabled is bool &&
              data.rewardedAdsEnabled is bool &&
+             (!('loyaltyEnabled' in data) || data.loyaltyEnabled is bool) &&
              data.maintenanceMode is bool &&
              data.dailyScanLimitPerUser is int &&
              data.dailyScanLimitPerUser >= 0 &&
              data.dailyScanLimitPerUser <= 1000 &&
+             (!('designSystemTheme' in data) || (data.designSystemTheme is string && (data.designSystemTheme == 'sosia_editorial' || data.designSystemTheme == 'tinder' || data.designSystemTheme == 'matcha'))) &&
              data.updatedBy is string &&
              data.updatedBy.size() >= 1 &&
              data.updatedBy.size() <= 120;
@@ -267,7 +289,8 @@ service cloud.firestore {
                          'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                          'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                          'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                         'landmarkCoords', 'avatarUrl', 'portraitBase64', 'createdAt', 'updatedAt'
+                         'landmarkCoords', 'avatarUrl', 'portraitBase64',
+                         'loyaltyTier', 'loyaltyStreakDays', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().createdAt is timestamp &&
                        incoming().createdAt <= request.time &&
@@ -289,7 +312,8 @@ service cloud.firestore {
                          'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                          'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                          'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                         'landmarkCoords', 'avatarUrl', 'portraitBase64', 'createdAt', 'updatedAt'
+                         'landmarkCoords', 'avatarUrl', 'portraitBase64',
+                         'loyaltyTier', 'loyaltyStreakDays', 'createdAt', 'updatedAt'
                        ]) &&
                        (
                          // Action 1: Toggle public/private visibility
@@ -300,7 +324,12 @@ service cloud.firestore {
                            'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                            'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                            'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                           'landmarkCoords', 'avatarUrl', 'portraitBase64', 'updatedAt'
+                           'landmarkCoords', 'avatarUrl', 'portraitBase64',
+                           'loyaltyTier', 'loyaltyStreakDays', 'updatedAt'
+                         ]) ||
+                         // Action 3: Sync public loyalty badge & streak days after daily check-in
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'loyaltyTier', 'loyaltyStreakDays', 'updatedAt'
                          ])
                        );
 
@@ -470,6 +499,37 @@ service cloud.firestore {
                        request.auth.uid == userId;
     }
 
+    // Private per-user loyalty streak & tier status (/users/{userId}/loyalty/status)
+    match /users/{userId}/loyalty/{docId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    docId == 'status' &&
+                    request.auth.uid == userId;
+
+      allow list: if false;
+
+      allow create, update: if isSignedIn() &&
+                               isValidId(userId) &&
+                               docId == 'status' &&
+                               request.auth.uid == userId &&
+                               incoming().keys().hasAll([
+                                 'userId', 'currentStreak', 'longestStreak', 'totalCheckIns',
+                                 'lastCheckInDate', 'recentCheckInDates', 'loyaltyTier', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'userId', 'currentStreak', 'longestStreak', 'totalCheckIns',
+                                 'lastCheckInDate', 'recentCheckInDates', 'loyaltyTier', 'updatedAt'
+                               ]) &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time &&
+                               isValidLoyaltyStatus(incoming(), userId);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       docId == 'status' &&
+                       request.auth.uid == userId;
+    }
+
     // Moderation reports: any signed-in user can submit; only verified admins can review or resolve
     match /content_reports/{reportId} {
       allow get: if isAdmin();
@@ -509,7 +569,7 @@ service cloud.firestore {
                                  'aiScanEnabled', 'dualCompareEnabled', 'playfulEstimatesEnabled',
                                  'globalAtlasEnabled', 'lookalikeChatEnabled', 'autoPublishFirstScanEnabled',
                                  'launchBoostVirtualProfilesEnabled', 'bannerAdsEnabled', 'rewardedAdsEnabled',
-                                 'maintenanceMode', 'dailyScanLimitPerUser',
+                                 'loyaltyEnabled', 'maintenanceMode', 'dailyScanLimitPerUser', 'designSystemTheme',
                                  'updatedBy', 'updatedAt'
                                ]) &&
                                incoming().updatedAt is timestamp &&

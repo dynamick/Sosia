@@ -30,17 +30,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.WarningAmber
+import com.example.ui.icons.AutoAwesome
+import com.example.ui.icons.CameraAlt
+import com.example.ui.icons.GridOn
+import com.example.ui.icons.People
+import com.example.ui.icons.PhotoLibrary
+import com.example.ui.icons.Public
+import com.example.ui.icons.SwapHoriz
+import com.example.ui.icons.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -85,6 +85,7 @@ import com.example.data.FEATURE_METRIC_LABEL_RES
 import com.example.data.FacialAnalysisResult
 import com.example.data.GlobalSosiaMatch
 import com.example.data.ImageStorageHelper
+import com.example.data.LoyaltyTier
 import com.example.data.MatchGenderFilter
 import com.example.data.SimilarityTier
 import com.example.ui.AnalysisUiState
@@ -97,8 +98,11 @@ import com.example.ads.findActivity
 import com.example.ui.components.DailyLimitRewardedDialog
 import com.example.ui.components.FacialLandmarkOverlay
 import com.example.ui.components.FirstScanConsentDialog
+import com.example.ui.components.LoyaltyRankBadge
 import com.example.ui.components.PlayfulPortraitCard
 import com.example.ui.components.RewardedExtraScanCard
+import com.example.ui.components.ScanLoyaltyCompactBanner
+import com.example.ui.theme.LocalSosiaDesignTokens
 import kotlin.math.roundToInt
 
 private enum class PendingScanAction { CAMERA, GALLERY }
@@ -121,6 +125,9 @@ fun ScanScreen(
     val ownProfileState by viewModel.ownProfileState.collectAsStateWithLifecycle()
     val scansState by viewModel.scansState.collectAsStateWithLifecycle()
     val featureFlags by viewModel.featureFlags.collectAsStateWithLifecycle()
+    val loyaltyStatus by viewModel.loyaltyStatus.collectAsStateWithLifecycle()
+    val dailySosiaMatch by viewModel.dailySosiaMatch.collectAsStateWithLifecycle()
+    val isClaimingCheckIn by viewModel.isClaimingCheckIn.collectAsStateWithLifecycle()
     val remainingDailyScans by viewModel.remainingDailyScans.collectAsStateWithLifecycle()
     val bonusScansToday by viewModel.bonusScansToday.collectAsStateWithLifecycle()
     val showDailyLimitRewardDialog by viewModel.showDailyLimitRewardDialog.collectAsStateWithLifecycle()
@@ -252,6 +259,18 @@ fun ScanScreen(
                 }
             }
 
+            if (featureFlags.loyaltyEnabled) {
+                item {
+                    ScanLoyaltyCompactBanner(
+                        status = loyaltyStatus,
+                        dailySosia = if (featureFlags.globalAtlasEnabled) dailySosiaMatch else null,
+                        isClaimingCheckIn = isClaimingCheckIn,
+                        onClaimCheckIn = { viewModel.performDailyCheckIn(context) },
+                        onOpenDailySosia = { match -> onSelectGlobalMatch(match) },
+                    )
+                }
+            }
+
             // Portrait Studio Frame with Live Facial Landmark Mesh
             item {
                 PortraitLandmarkStage(
@@ -282,13 +301,14 @@ fun ScanScreen(
                     }
                 } else {
                     item {
+                        val ctaShape = RoundedCornerShape(LocalSosiaDesignTokens.current.ctaCornerRadius)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Button(
                                 onClick = { startScanAction(PendingScanAction.CAMERA) },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = ctaShape,
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(54.dp)
@@ -310,7 +330,7 @@ fun ScanScreen(
 
                             FilledTonalButton(
                                 onClick = { startScanAction(PendingScanAction.GALLERY) },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = ctaShape,
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(54.dp)
@@ -396,6 +416,7 @@ fun ScanScreen(
                                 matches = globalMatches,
                                 hasPublicProfiles = hasOtherPublicProfiles,
                                 selectedGenderFilter = matchGenderFilter,
+                                showLoyaltyBadge = featureFlags.loyaltyEnabled,
                                 onSelectGenderFilter = viewModel::setMatchGenderFilter,
                                 onSelectMatch = onSelectGlobalMatch,
                                 onViewAll = onOpenGlobalAtlas,
@@ -526,6 +547,7 @@ private fun PortraitLandmarkStage(
     onToggleLandmarks: () -> Unit,
     onChangePhoto: (() -> Unit)? = null,
 ) {
+    val tokens = LocalSosiaDesignTokens.current
     val isScanning = analysisState is AnalysisUiState.Analyzing
     val landmarks = (analysisState as? AnalysisUiState.Success)?.result?.landmarkPoints().orEmpty()
 
@@ -536,7 +558,7 @@ private fun PortraitLandmarkStage(
             .clip(RoundedCornerShape(28.dp))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF151822), Color(0xFF202534)),
+                    colors = listOf(tokens.darkCardStart, tokens.darkCardEnd),
                 ),
             ),
     ) {
@@ -578,14 +600,14 @@ private fun PortraitLandmarkStage(
                 verticalArrangement = Arrangement.Center,
             ) {
                 CircularProgressIndicator(
-                    color = Color(0xFF2CE0C8),
+                    color = tokens.canvasAccent,
                     strokeWidth = 3.dp,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.scan_loading_saved),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFA7ABB8),
+                    color = tokens.darkCardInkMuted,
                 )
             }
         } else {
@@ -597,7 +619,7 @@ private fun PortraitLandmarkStage(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Surface(
-                    color = Color(0xFF252B3B),
+                    color = tokens.canvasLandFill,
                     shape = CircleShape,
                     modifier = Modifier.size(72.dp),
                 ) {
@@ -605,7 +627,7 @@ private fun PortraitLandmarkStage(
                         Icon(
                             imageVector = Icons.Default.Face,
                             contentDescription = null,
-                            tint = Color(0xFF2CE0C8),
+                            tint = tokens.canvasAccent,
                             modifier = Modifier.size(36.dp),
                         )
                     }
@@ -614,13 +636,13 @@ private fun PortraitLandmarkStage(
                 Text(
                     text = stringResource(R.string.scan_placeholder_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = Color(0xFFF5F2EC),
+                    color = tokens.darkCardInk,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.scan_placeholder_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFA7ABB8),
+                    color = tokens.darkCardInkMuted,
                 )
             }
         }
@@ -628,7 +650,7 @@ private fun PortraitLandmarkStage(
         // Top overlay pills
         if (landmarks.isNotEmpty()) {
             Surface(
-                color = Color(0xFF0E1118).copy(alpha = 0.78f),
+                color = tokens.darkOverlaySurface.copy(alpha = 0.78f),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -645,13 +667,13 @@ private fun PortraitLandmarkStage(
                     Icon(
                         imageVector = Icons.Default.GridOn,
                         contentDescription = "Toggle landmark mesh",
-                        tint = if (showLandmarks) Color(0xFF2CE0C8) else Color(0xFFA7ABB8),
+                        tint = if (showLandmarks) tokens.canvasAccent else tokens.darkCardInkMuted,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         text = stringResource(if (showLandmarks) R.string.scan_nodes_on else R.string.scan_mesh_off),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFF5F2EC),
+                        color = tokens.darkCardInk,
                     )
                 }
             }
@@ -660,7 +682,7 @@ private fun PortraitLandmarkStage(
         // Discreet bottom-end action to change photo when a saved analysis is shown
         if (onChangePhoto != null && !isScanning) {
             Surface(
-                color = Color(0xFF0E1118).copy(alpha = 0.80f),
+                color = tokens.darkOverlaySurface.copy(alpha = 0.80f),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -677,13 +699,13 @@ private fun PortraitLandmarkStage(
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
                         contentDescription = stringResource(R.string.scan_change_photo),
-                        tint = Color(0xFF2CE0C8),
+                        tint = tokens.canvasAccent,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         text = stringResource(R.string.scan_change_photo),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFF5F2EC),
+                        color = tokens.darkCardInk,
                     )
                 }
             }
@@ -696,7 +718,7 @@ private fun PortraitLandmarkStage(
                 .padding(16.dp),
         ) {
             Surface(
-                color = Color(0xFF0E1118).copy(alpha = 0.88f),
+                color = tokens.darkOverlaySurface.copy(alpha = 0.88f),
                 shape = RoundedCornerShape(50),
             ) {
                 Row(
@@ -706,13 +728,13 @@ private fun PortraitLandmarkStage(
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Color(0xFF2CE0C8),
+                        color = tokens.canvasAccent,
                         strokeWidth = 2.dp,
                     )
                     Text(
                         text = stringResource(R.string.scan_analyzing),
                         style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFF5F2EC),
+                        color = tokens.darkCardInk,
                     )
                 }
             }
@@ -894,6 +916,7 @@ private fun GlobalMatchesPreviewSection(
     matches: List<GlobalSosiaMatch>,
     hasPublicProfiles: Boolean,
     selectedGenderFilter: MatchGenderFilter,
+    showLoyaltyBadge: Boolean,
     onSelectGenderFilter: (MatchGenderFilter) -> Unit,
     onSelectMatch: (GlobalSosiaMatch) -> Unit,
     onViewAll: () -> Unit,
@@ -946,7 +969,11 @@ private fun GlobalMatchesPreviewSection(
             }
         } else {
             matches.take(3).forEach { match ->
-                GlobalMatchRowCard(match = match, onClick = { onSelectMatch(match) })
+                GlobalMatchRowCard(
+                    match = match,
+                    showLoyaltyBadge = showLoyaltyBadge,
+                    onClick = { onSelectMatch(match) },
+                )
             }
         }
     }
@@ -1085,7 +1112,11 @@ fun SimilarityScoreBadge(
 fun GlobalMatchRowCard(
     match: GlobalSosiaMatch,
     onClick: () -> Unit,
+    showLoyaltyBadge: Boolean = true,
 ) {
+    val badgeTier = remember(match.profile.loyaltyTier) {
+        LoyaltyTier.fromNullableWireValue(match.profile.loyaltyTier)
+    }
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -1111,13 +1142,22 @@ fun GlobalMatchRowCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
-                    text = match.profile.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = match.profile.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (showLoyaltyBadge && badgeTier != null) {
+                        LoyaltyRankBadge(tier = badgeTier, compact = true)
+                    }
+                }
                 Text(
                     text = "${match.profile.city}, ${match.profile.country}",
                     style = MaterialTheme.typography.bodySmall,

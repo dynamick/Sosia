@@ -197,6 +197,8 @@ data class SosiaProfile(
     val landmarkCoords: List<Double> = emptyList(),
     val avatarUrl: String? = null,
     val portraitBase64: String? = null,
+    val loyaltyTier: String? = null,
+    val loyaltyStreakDays: Int = 0,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null,
 ) {

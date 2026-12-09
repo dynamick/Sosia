@@ -504,6 +504,7 @@ test("Admin RBAC strictly protects feature_flags, admin_config, and moderation r
     rewardedAdsEnabled: true,
     maintenanceMode: false,
     dailyScanLimitPerUser: 10,
+    designSystemTheme: "sosia_editorial",
     updatedBy: "michele.gobbi@gmail.com",
     updatedAt: new Date(Date.now() - 1000),
   };
@@ -513,7 +514,7 @@ test("Admin RBAC strictly protects feature_flags, admin_config, and moderation r
   await assertFails(aliceDb.collection("app_config").doc("feature_flags").set(flagsPayload));
   await assertFails(unverifiedAdminDb.collection("app_config").doc("feature_flags").set(flagsPayload));
 
-  // Verified root admin CAN write feature_flags (including toggling launch boost & ads off); signed-in user CAN read them
+  // Verified root admin CAN write feature_flags (including switching to Tinder theme & toggling launch boost/ads off); signed-in user CAN read them
   await assertSucceeds(adminDb.collection("app_config").doc("feature_flags").set(flagsPayload));
   await assertSucceeds(
     adminDb.collection("app_config").doc("feature_flags").set({
@@ -521,15 +522,29 @@ test("Admin RBAC strictly protects feature_flags, admin_config, and moderation r
       launchBoostVirtualProfilesEnabled: false,
       bannerAdsEnabled: false,
       rewardedAdsEnabled: false,
+      designSystemTheme: "tinder",
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("app_config").doc("feature_flags").set({
+      ...flagsPayload,
+      loyaltyEnabled: false,
+      designSystemTheme: "matcha",
     })
   );
   await assertSucceeds(aliceDb.collection("app_config").doc("feature_flags").get());
 
-  // Invalid dailyScanLimitPerUser out of range fails even for admin
+  // Invalid dailyScanLimitPerUser or unknown designSystemTheme fails even for admin
   await assertFails(
     adminDb.collection("app_config").doc("feature_flags").set({
       ...flagsPayload,
       dailyScanLimitPerUser: 5000,
+    })
+  );
+  await assertFails(
+    adminDb.collection("app_config").doc("feature_flags").set({
+      ...flagsPayload,
+      designSystemTheme: "unknown_theme",
     })
   );
 
@@ -671,4 +686,110 @@ test("User telemetry and AI usage events enforce per-user write isolation and ad
   // Owner can delete own telemetry doc during account deletion
   await assertSucceeds(aliceDb.collection("user_telemetry").doc(ALICE_UID).delete());
 });
+
+test("User loyalty status enforces owner isolation, strict schema bounds, and public profile badge sync", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+
+  const aliceLoyaltyRef = aliceDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status");
+  const validLoyalty = {
+    userId: ALICE_UID,
+    currentStreak: 3,
+    longestStreak: 5,
+    totalCheckIns: 6,
+    lastCheckInDate: "2026-12-04",
+    recentCheckInDates: ["2026-12-02", "2026-12-03", "2026-12-04"],
+    loyaltyTier: "seeker",
+    updatedAt: new Date(Date.now() - 1000),
+  };
+
+  // Unauthenticated denied
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status").get()
+  );
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status").set(validLoyalty)
+  );
+
+  // Owner can read before creation, create, and update own status doc
+  await assertSucceeds(aliceLoyaltyRef.get());
+  await assertSucceeds(aliceLoyaltyRef.set(validLoyalty));
+  await assertSucceeds(
+    aliceLoyaltyRef.set({
+      ...validLoyalty,
+      currentStreak: 7,
+      longestStreak: 7,
+      totalCheckIns: 14,
+      loyaltyTier: "globetrotter",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Listing loyalty subcollection or writing wrong docId is denied
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).collection("loyalty").get());
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("other").set(validLoyalty)
+  );
+
+  // Invalid tier, negative streak, or >7 recent dates denied
+  await assertFails(
+    aliceLoyaltyRef.set({
+      ...validLoyalty,
+      loyaltyTier: "diamond_vip",
+    })
+  );
+  await assertFails(
+    aliceLoyaltyRef.set({
+      ...validLoyalty,
+      currentStreak: -1,
+    })
+  );
+  await assertFails(
+    aliceLoyaltyRef.set({
+      ...validLoyalty,
+      recentCheckInDates: ["1", "2", "3", "4", "5", "6", "7", "8"],
+    })
+  );
+
+  // Cross-user read/write/delete denied
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status").set(validLoyalty)
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("loyalty").doc("status").delete()
+  );
+
+  // Public profile Action 3: lightweight badge sync works for owner, rejects invalid tier & cross-user
+  const aliceProfileRef = aliceDb.collection("sosia_profiles").doc(ALICE_UID);
+  await assertSucceeds(aliceProfileRef.set(validProfilePayload(ALICE_UID, "public")));
+  await assertSucceeds(
+    aliceProfileRef.update({
+      loyaltyTier: "globetrotter",
+      loyaltyStreakDays: 7,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertFails(
+    aliceProfileRef.update({
+      loyaltyTier: "invalid_tier",
+      loyaltyStreakDays: 7,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertFails(
+    bobDb.collection("sosia_profiles").doc(ALICE_UID).update({
+      loyaltyTier: "legend",
+      loyaltyStreakDays: 99,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+
+  // Owner can delete own loyalty doc during account deletion
+  await assertSucceeds(aliceLoyaltyRef.delete());
+});
+
 

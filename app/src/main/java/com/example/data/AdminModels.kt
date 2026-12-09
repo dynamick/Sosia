@@ -10,6 +10,9 @@ import java.util.Locale
 import kotlin.math.max
 
 const val ROOT_ADMIN_EMAIL = "michele.gobbi@gmail.com"
+const val DESIGN_SYSTEM_SOSIA_EDITORIAL = "sosia_editorial"
+const val DESIGN_SYSTEM_TINDER = "tinder"
+const val DESIGN_SYSTEM_MATCHA = "matcha"
 
 @Keep
 @IgnoreExtraProperties
@@ -23,8 +26,10 @@ data class AppFeatureFlags(
     val launchBoostVirtualProfilesEnabled: Boolean = true,
     val bannerAdsEnabled: Boolean = true,
     val rewardedAdsEnabled: Boolean = true,
+    val loyaltyEnabled: Boolean = true,
     val maintenanceMode: Boolean = false,
     val dailyScanLimitPerUser: Long = 10L,
+    val designSystemTheme: String = DESIGN_SYSTEM_SOSIA_EDITORIAL,
     val updatedBy: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null,
 )

@@ -394,6 +394,11 @@ class AdminFirestoreRepository(
         val path = "app_config/feature_flags"
         return try {
             requireUserId()
+            val validTheme = when (flags.designSystemTheme.trim().lowercase(Locale.US)) {
+                DESIGN_SYSTEM_TINDER -> DESIGN_SYSTEM_TINDER
+                DESIGN_SYSTEM_MATCHA -> DESIGN_SYSTEM_MATCHA
+                else -> DESIGN_SYSTEM_SOSIA_EDITORIAL
+            }
             val payload = mapOf(
                 "aiScanEnabled" to flags.aiScanEnabled,
                 "dualCompareEnabled" to flags.dualCompareEnabled,
@@ -404,8 +409,10 @@ class AdminFirestoreRepository(
                 "launchBoostVirtualProfilesEnabled" to flags.launchBoostVirtualProfilesEnabled,
                 "bannerAdsEnabled" to flags.bannerAdsEnabled,
                 "rewardedAdsEnabled" to flags.rewardedAdsEnabled,
+                "loyaltyEnabled" to flags.loyaltyEnabled,
                 "maintenanceMode" to flags.maintenanceMode,
                 "dailyScanLimitPerUser" to flags.dailyScanLimitPerUser.coerceIn(0L, 1000L),
+                "designSystemTheme" to validTheme,
                 "updatedBy" to adminEmail.trim().ifBlank { "admin" }.take(120),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )

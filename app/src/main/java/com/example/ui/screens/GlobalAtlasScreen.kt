@@ -25,14 +25,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Public
+import com.example.ui.icons.AutoAwesome
+import com.example.ui.icons.Block
+import com.example.ui.icons.CameraAlt
+import com.example.ui.icons.Chat
+import com.example.ui.icons.Flag
+import com.example.ui.icons.Public
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,12 +70,14 @@ import com.example.R
 import com.example.data.FEATURE_METRIC_LABEL_RES
 import com.example.data.GlobalSosiaMatch
 import com.example.data.ImageStorageHelper
+import com.example.data.LoyaltyTier
 import com.example.data.ReportTargetType
 import com.example.data.SosiaProfile
 import com.example.ui.MatchInsightState
 import com.example.ui.SosiaViewModel
 import com.example.ui.StreamState
 import com.example.ui.components.BlockUserConfirmDialog
+import com.example.ui.components.LoyaltyRankBadge
 import com.example.ui.components.ReportContentDialog
 import com.example.ui.components.WorldAtlasMapCard
 
@@ -99,6 +102,8 @@ fun GlobalAtlasScreen(
     val selectedPhotoUri by viewModel.selectedPhotoUri.collectAsStateWithLifecycle()
     val blockedUserIds by viewModel.blockedUserIds.collectAsStateWithLifecycle()
     val featureFlags by viewModel.featureFlags.collectAsStateWithLifecycle()
+    val loyaltyStatus by viewModel.loyaltyStatus.collectAsStateWithLifecycle()
+    val dailySosiaMatch by viewModel.dailySosiaMatch.collectAsStateWithLifecycle()
 
     var inspectedMatch by remember(initialSelectedMatch) { mutableStateOf(initialSelectedMatch) }
     var inspectedDirectoryProfile by remember { mutableStateOf<SosiaProfile?>(null) }
@@ -278,6 +283,7 @@ fun GlobalAtlasScreen(
                             items(globalMatches, key = { it.profile.userId }) { match ->
                                 GlobalMatchRowCard(
                                     match = match,
+                                    showLoyaltyBadge = featureFlags.loyaltyEnabled,
                                     onClick = {
                                         viewModel.clearMatchInsight()
                                         inspectedMatch = match
@@ -311,6 +317,7 @@ fun GlobalAtlasScreen(
                         items(otherProfiles, key = { it.userId }) { profile ->
                             DirectoryProfileCard(
                                 profile = profile,
+                                showLoyaltyBadge = featureFlags.loyaltyEnabled,
                                 onClick = { inspectedDirectoryProfile = profile },
                             )
                         }
@@ -326,6 +333,17 @@ fun GlobalAtlasScreen(
     // Match Comparison Breakdown Bottom Sheet
     val currentMatch = inspectedMatch
     if (currentMatch != null) {
+        val currentUserTier = loyaltyStatus.resolvedTier()
+        val isDailySosia = dailySosiaMatch?.profile?.userId == currentMatch.profile.userId
+        val autoUnlockAi = featureFlags.loyaltyEnabled && (
+            currentUserTier.unlocksAllMatchesAutoInsight ||
+                (currentUserTier.unlocksDailySosiaAutoInsight && isDailySosia)
+            )
+        LaunchedEffect(currentMatch.profile.userId, autoUnlockAi) {
+            if (autoUnlockAi && matchInsightState is MatchInsightState.Idle) {
+                viewModel.explainMatchWithAi(currentMatch)
+            }
+        }
         ModalBottomSheet(
             onDismissRequest = {
                 viewModel.clearMatchInsight()
@@ -339,6 +357,9 @@ fun GlobalAtlasScreen(
                 ownPortraitBase64 = ownProfile?.portraitBase64,
                 ownAvatarUrl = ownProfile?.avatarUrl ?: viewModel.currentUserAvatarUrl,
                 insightState = matchInsightState,
+                loyaltyEnabled = featureFlags.loyaltyEnabled,
+                autoInsightUnlocked = autoUnlockAi,
+                currentUserTier = currentUserTier,
                 onExplainWithAi = { viewModel.explainMatchWithAi(currentMatch) },
                 onContactAndChat = {
                     viewModel.clearMatchInsight()
@@ -362,6 +383,7 @@ fun GlobalAtlasScreen(
         ModalBottomSheet(onDismissRequest = { inspectedDirectoryProfile = null }) {
             DirectoryProfileSheetContent(
                 profile = dirProfile,
+                showLoyaltyBadge = featureFlags.loyaltyEnabled,
                 canChat = featureFlags.lookalikeChatEnabled && dirProfile.userId != viewModel.currentUserId,
                 onContactAndChat = {
                     inspectedDirectoryProfile = null
@@ -472,8 +494,12 @@ private fun EmptyGlobalAtlasCard(
 @Composable
 private fun DirectoryProfileCard(
     profile: SosiaProfile,
+    showLoyaltyBadge: Boolean,
     onClick: () -> Unit,
 ) {
+    val badgeTier = remember(profile.loyaltyTier) {
+        LoyaltyTier.fromNullableWireValue(profile.loyaltyTier)
+    }
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -498,11 +524,22 @@ private fun DirectoryProfileCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
-                    text = profile.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = profile.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (showLoyaltyBadge && badgeTier != null) {
+                        LoyaltyRankBadge(tier = badgeTier, compact = true)
+                    }
+                }
                 Text(
                     text = "${profile.city}, ${profile.country}",
                     style = MaterialTheme.typography.bodySmall,
@@ -526,11 +563,17 @@ private fun MatchDetailBottomSheetContent(
     ownPortraitBase64: String?,
     ownAvatarUrl: String?,
     insightState: MatchInsightState,
+    loyaltyEnabled: Boolean,
+    autoInsightUnlocked: Boolean,
+    currentUserTier: LoyaltyTier,
     onExplainWithAi: () -> Unit,
     onContactAndChat: () -> Unit,
     onReportProfile: () -> Unit,
     onBlockUser: () -> Unit,
 ) {
+    val matchBadgeTier = remember(match.profile.loyaltyTier) {
+        LoyaltyTier.fromNullableWireValue(match.profile.loyaltyTier)
+    }
     val ownModel: Any? = ownPhotoUri ?: remember(ownPortraitBase64, ownAvatarUrl) {
         com.example.data.VirtualAtlasCatalog.resolvePortraitModel(ownPortraitBase64, ownAvatarUrl)
     }
@@ -577,7 +620,10 @@ private fun MatchDetailBottomSheetContent(
                 displayName = match.profile.displayName,
                 sizeDp = 60,
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     text = match.profile.displayName,
                     style = MaterialTheme.typography.headlineSmall,
@@ -597,6 +643,13 @@ private fun MatchDetailBottomSheetContent(
                         text = "${match.profile.city}, ${match.profile.country}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (loyaltyEnabled && matchBadgeTier != null) {
+                    LoyaltyRankBadge(
+                        tier = matchBadgeTier,
+                        streakDays = match.profile.loyaltyStreakDays,
+                        compact = false,
                     )
                 }
             }
@@ -680,22 +733,51 @@ private fun MatchDetailBottomSheetContent(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(stringResource(R.string.global_ai_insight_button))
                         }
+                        if (loyaltyEnabled && !autoInsightUnlocked) {
+                            Text(
+                                text = stringResource(R.string.loyalty_ai_unlock_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
 
                     is MatchInsightState.Streaming -> {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp,
-                            )
-                            Text(
-                                text = stringResource(R.string.global_ai_insight_label),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Text(
+                                    text = stringResource(R.string.global_ai_insight_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            if (autoInsightUnlocked) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(50),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.loyalty_ai_unlocked_badge,
+                                            stringResource(currentUserTier.labelRes),
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
                         }
                         if (insightState.text.isNotBlank()) {
                             Text(
@@ -707,11 +789,34 @@ private fun MatchDetailBottomSheetContent(
                     }
 
                     is MatchInsightState.Success -> {
-                        Text(
-                            text = stringResource(R.string.global_ai_insight_label),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.global_ai_insight_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if (autoInsightUnlocked) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.testTag("loyalty_ai_unlocked_chip"),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.loyalty_ai_unlocked_badge,
+                                            stringResource(currentUserTier.labelRes),
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             text = insightState.text,
                             style = MaterialTheme.typography.bodyMedium,
@@ -877,12 +982,16 @@ private fun PortraitComparisonTile(
 @Composable
 private fun DirectoryProfileSheetContent(
     profile: SosiaProfile,
+    showLoyaltyBadge: Boolean,
     canChat: Boolean,
     onContactAndChat: () -> Unit,
     onScanToCompare: () -> Unit,
     onReportProfile: () -> Unit,
     onBlockUser: () -> Unit,
 ) {
+    val badgeTier = remember(profile.loyaltyTier) {
+        LoyaltyTier.fromNullableWireValue(profile.loyaltyTier)
+    }
     val photoModel: Any? = remember(profile.portraitBase64, profile.avatarUrl) {
         com.example.data.VirtualAtlasCatalog.resolvePortraitModel(
             portraitBase64 = profile.portraitBase64,
@@ -919,7 +1028,7 @@ private fun DirectoryProfileSheetContent(
                     sizeDp = 64,
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = profile.displayName,
                     style = MaterialTheme.typography.headlineSmall,
@@ -929,6 +1038,13 @@ private fun DirectoryProfileSheetContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                 )
+                if (showLoyaltyBadge && badgeTier != null) {
+                    LoyaltyRankBadge(
+                        tier = badgeTier,
+                        streakDays = profile.loyaltyStreakDays,
+                        compact = false,
+                    )
+                }
                 Text(
                     text = profile.archetypeTitle,
                     style = MaterialTheme.typography.labelMedium,

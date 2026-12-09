@@ -151,6 +151,8 @@ class SosiaFirestoreRepository(
         portraitBase64: String?,
         existingProfile: SosiaProfile?,
         isPublic: Boolean = true,
+        loyaltyTier: LoyaltyTier? = null,
+        loyaltyStreakDays: Int? = null,
     ): Result<Unit> {
         var docPath = "sosia_profiles/${auth.currentUser?.uid ?: "unauthenticated"}"
         return try {
@@ -202,6 +204,8 @@ class SosiaFirestoreRepository(
                 "landmarkCoords" to sanitizedCoords,
                 "avatarUrl" to cleanAvatar,
                 "portraitBase64" to cleanPortrait,
+                "loyaltyTier" to loyaltyTier?.wireValue,
+                "loyaltyStreakDays" to loyaltyStreakDays?.coerceIn(0, 3650),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
 
@@ -621,11 +625,119 @@ class SosiaFirestoreRepository(
                 telemetryRef.delete().await()
             }
 
+            // 5. Delete private loyalty status document if it exists
+            val loyaltyRef = db.collection("users").document(uid).collection("loyalty").document("status")
+            docPath = loyaltyRef.path
+            val loyaltySnap = loyaltyRef.get().await()
+            if (loyaltySnap.exists()) {
+                loyaltyRef.delete().await()
+            }
+
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeLoyaltyStatus(userId: String): Flow<UserLoyaltyStatus> = flow {
+        val uid = requireUserId()
+        check(uid == userId) { "Signed-in user mismatch." }
+        val path = "users/$uid/loyalty/status"
+        emitAll(
+            db.collection("users")
+                .document(uid)
+                .collection("loyalty")
+                .document("status")
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            UserLoyaltyStatus::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                        ) ?: UserLoyaltyStatus(userId = uid)
+                    } else {
+                        UserLoyaltyStatus(userId = uid)
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(UserLoyaltyStatus(userId = uid))
+                },
+        )
+    }
+
+    suspend fun saveLoyaltyStatus(status: UserLoyaltyStatus): Result<Unit> {
+        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/loyalty/status"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users")
+                .document(uid)
+                .collection("loyalty")
+                .document("status")
+            docPath = docRef.path
+
+            val safeTier = LoyaltyTier.fromWireValue(status.loyaltyTier).wireValue
+            val safeRecent = status.recentCheckInDates
+                .map { it.trim().take(10) }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sorted()
+                .takeLast(7)
+
+            val payload = mapOf(
+                "userId" to uid,
+                "currentStreak" to status.currentStreak.coerceIn(0, 3650),
+                "longestStreak" to status.longestStreak.coerceIn(0, 3650),
+                "totalCheckIns" to status.totalCheckIns.coerceIn(0, 10000),
+                "lastCheckInDate" to status.lastCheckInDate.trim().take(10),
+                "recentCheckInDates" to safeRecent,
+                "loyaltyTier" to safeTier,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncPublicProfileLoyalty(
+        tier: LoyaltyTier,
+        streakDays: Int,
+    ): Result<Unit> {
+        var docPath = "sosia_profiles/${auth.currentUser?.uid ?: "unauthenticated"}"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("sosia_profiles").document(uid)
+            docPath = docRef.path
+            val snap = docRef.get().await()
+            if (snap.exists()) {
+                docRef.update(
+                    mapOf(
+                        "loyaltyTier" to tier.wireValue,
+                        "loyaltyStreakDays" to streakDays.coerceIn(0, 3650),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
             Result.failure(e)
         }
     }

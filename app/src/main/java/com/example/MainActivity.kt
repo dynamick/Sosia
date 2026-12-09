@@ -14,20 +14,20 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.filled.FaceRetouchingNatural
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.FaceRetouchingNatural
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Public
+import com.example.ui.icons.ChatBubble
+import com.example.ui.icons.ChatBubbleOutline
+import com.example.ui.icons.FaceRetouchingNatural
+import com.example.ui.icons.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,7 +56,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.filled.WarningAmber
+import com.example.ui.icons.WarningAmber
 import androidx.compose.material3.Surface
 import com.example.ads.SosiaAdsManager
 import com.example.data.AdminFirestoreRepository
@@ -67,6 +67,7 @@ import com.example.data.WorldCityPreset
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOut
+import com.example.loyalty.LoyaltyReminderManager
 import com.example.ui.AdminViewModel
 import com.example.ui.SosiaViewModel
 import com.example.ui.StreamState
@@ -80,6 +81,9 @@ import com.example.ui.screens.GlobalAtlasScreen
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.MaintenanceModeScreen
 import com.example.ui.screens.ScanScreen
+import com.example.ui.theme.DesignSystemPreferenceStore
+import com.example.ui.theme.LocalSosiaDesignTokens
+import com.example.ui.theme.SosiaDesignSystem
 import com.example.ui.theme.SosiaTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -96,8 +100,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            SosiaTheme {
-                SosiaAppRoot()
+            val context = LocalContext.current
+            var activeDesignSystem by remember(context) {
+                mutableStateOf(DesignSystemPreferenceStore.loadCached(context))
+            }
+            SosiaTheme(designSystem = activeDesignSystem) {
+                SosiaAppRoot(
+                    onDesignSystemChanged = { resolved ->
+                        if (activeDesignSystem != resolved) {
+                            activeDesignSystem = resolved
+                        }
+                    },
+                )
             }
         }
     }
@@ -136,7 +150,9 @@ private enum class SosiaDestination(
 }
 
 @Composable
-private fun SosiaAppRoot() {
+private fun SosiaAppRoot(
+    onDesignSystemChanged: (SosiaDesignSystem) -> Unit,
+) {
     val auth = Firebase.auth
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
@@ -150,6 +166,7 @@ private fun SosiaAppRoot() {
                 currentUserName = user.displayName?.takeIf { it.isNotBlank() } ?: "Sosia Explorer",
                 currentUserEmail = user.email,
                 currentUserAvatarUrl = user.photoUrl?.toString(),
+                onDesignSystemChanged = onDesignSystemChanged,
             )
         }
     }
@@ -161,6 +178,7 @@ private fun SosiaAuthenticatedShell(
     currentUserName: String,
     currentUserEmail: String?,
     currentUserAvatarUrl: String?,
+    onDesignSystemChanged: (SosiaDesignSystem) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -204,9 +222,30 @@ private fun SosiaAuthenticatedShell(
     val isSendingMessage by viewModel.isSendingMessage.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val featureFlags by viewModel.featureFlags.collectAsStateWithLifecycle()
+    val loyaltyStatus by viewModel.loyaltyStatus.collectAsStateWithLifecycle()
     val isAdsInitialized by SosiaAdsManager.isSdkInitialized.collectAsStateWithLifecycle()
     val canRequestAds by SosiaAdsManager.canRequestAds.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(featureFlags.designSystemTheme) {
+        val resolved = SosiaDesignSystem.fromWireValue(featureFlags.designSystemTheme)
+        DesignSystemPreferenceStore.saveCached(context, resolved)
+        onDesignSystemChanged(resolved)
+    }
+
+    LaunchedEffect(featureFlags.loyaltyEnabled) {
+        LoyaltyReminderManager.syncRemoteLoyaltyFlag(context, featureFlags.loyaltyEnabled)
+    }
+
+    LaunchedEffect(loyaltyStatus.lastCheckInDate, loyaltyStatus.currentStreak) {
+        if (loyaltyStatus.lastCheckInDate.isNotBlank()) {
+            LoyaltyReminderManager.recordLocalCheckIn(
+                context = context,
+                lastCheckInDate = loyaltyStatus.lastCheckInDate,
+                currentStreak = loyaltyStatus.currentStreak,
+            )
+        }
+    }
 
     LaunchedEffect(featureFlags.rewardedAdsEnabled, isAdsInitialized, canRequestAds) {
         if (featureFlags.rewardedAdsEnabled && isAdsInitialized && canRequestAds) {
@@ -286,6 +325,36 @@ private fun SosiaAuthenticatedShell(
         selectedTab = SosiaDestination.SCAN
     }
 
+    val activeDesign = LocalSosiaDesignTokens.current.designSystem
+    val useCrispSurfaceNav = activeDesign == SosiaDesignSystem.TINDER || activeDesign == SosiaDesignSystem.MATCHA
+    val navContainerColor = if (useCrispSurfaceNav) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val navBarItemColors = if (useCrispSurfaceNav) {
+        NavigationBarItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        NavigationBarItemDefaults.colors()
+    }
+    val navRailItemColors = if (useCrispSurfaceNav) {
+        NavigationRailItemDefaults.colors(
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        NavigationRailItemDefaults.colors()
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
 
@@ -301,7 +370,7 @@ private fun SosiaAuthenticatedShell(
                         }
                         NavigationBar(
                             windowInsets = WindowInsets.navigationBars,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            containerColor = navContainerColor,
                         ) {
                             SosiaDestination.entries.forEach { destination ->
                                 val selected = selectedTab == destination
@@ -315,6 +384,7 @@ private fun SosiaAuthenticatedShell(
                                         )
                                     },
                                     label = { Text(stringResource(destination.labelRes)) },
+                                    colors = navBarItemColors,
                                     modifier = Modifier.testTag(destination.testTagName),
                                 )
                             }
@@ -330,7 +400,7 @@ private fun SosiaAuthenticatedShell(
             ) {
                 if (useNavigationRail) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = navContainerColor,
                     ) {
                         SosiaDestination.entries.forEach { destination ->
                             val selected = selectedTab == destination
@@ -344,6 +414,7 @@ private fun SosiaAuthenticatedShell(
                                     )
                                 },
                                 label = { Text(stringResource(destination.labelRes)) },
+                                colors = navRailItemColors,
                                 modifier = Modifier.testTag(destination.testTagName),
                             )
                         }

@@ -99,6 +99,15 @@
           "type": "string",
           "description": "Optional compressed JPEG portrait thumbnail encoded as Base64 (max 200000 chars) uploaded with the Global Atlas profile."
         },
+        "loyaltyTier": {
+          "type": "string",
+          "enum": ["explorer", "seeker", "globetrotter", "legend"],
+          "description": "Optional public loyalty rank badge shown on Global Atlas cards."
+        },
+        "loyaltyStreakDays": {
+          "type": "integer",
+          "description": "Optional active daily check-in streak length (0-3650) displayed alongside the loyalty badge."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -410,8 +419,10 @@
         "launchBoostVirtualProfilesEnabled": { "type": "boolean", "description": "Toggle for initial launch boost populating the Global Atlas with curated virtual lookalike profiles." },
         "bannerAdsEnabled": { "type": "boolean", "description": "Toggle for Google AdMob adaptive banner ads shown above the bottom navigation bar." },
         "rewardedAdsEnabled": { "type": "boolean", "description": "Toggle for Google AdMob rewarded video ads letting users unlock extra daily AI scans." },
+        "loyaltyEnabled": { "type": "boolean", "description": "Toggle for the daily check-in streak, Sosia del Giorno, Atlas loyalty badges, and automatic AI insight perks." },
         "maintenanceMode": { "type": "boolean", "description": "When true, displays a maintenance screen to non-admin users." },
         "dailyScanLimitPerUser": { "type": "integer", "description": "Daily AI scan quota per user (0 = unlimited, max 1000)." },
+        "designSystemTheme": { "type": "string", "enum": ["sosia_editorial", "tinder", "matcha"], "description": "Active visual design system theme applied live across installed apps ('sosia_editorial', 'tinder', or 'matcha')." },
         "updatedBy": { "type": "string", "description": "Email or display name of the administrator who last updated flags." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the last flag change." }
       },
@@ -503,6 +514,31 @@
         "outputTokens",
         "createdAt"
       ]
+    },
+    "UserLoyaltyStatus": {
+      "title": "UserLoyaltyStatus",
+      "description": "Private per-user loyalty streak, check-in history, and rank tier stored at /users/{userId}/loyalty/status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "currentStreak": { "type": "integer", "description": "Consecutive daily check-in streak (0-3650)." },
+        "longestStreak": { "type": "integer", "description": "All-time longest consecutive check-in streak (0-3650)." },
+        "totalCheckIns": { "type": "integer", "description": "Cumulative daily check-ins recorded (0-10000)." },
+        "lastCheckInDate": { "type": "string", "description": "ISO date YYYY-MM-DD of the most recent check-in (max 10 chars)." },
+        "recentCheckInDates": { "type": "array", "description": "Rolling list of up to 7 most recent ISO check-in dates for the 7-day calendar strip." },
+        "loyaltyTier": { "type": "string", "enum": ["explorer", "seeker", "globetrotter", "legend"], "description": "Current unlocked loyalty rank tier." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the latest loyalty check-in." }
+      },
+      "required": [
+        "userId",
+        "currentStreak",
+        "longestStreak",
+        "totalCheckIns",
+        "lastCheckInDate",
+        "recentCheckInDates",
+        "loyaltyTier",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -517,6 +553,10 @@
     "/users/{userId}/blocked_users/{blockedUserId}": {
       "schema": { "$ref": "#/entities/BlockedUser" },
       "description": "Private per-user blocklist for UGC safety and moderation."
+    },
+    "/users/{userId}/loyalty/{docId}": {
+      "schema": { "$ref": "#/entities/UserLoyaltyStatus" },
+      "description": "Private per-user daily check-in streak and loyalty tier document (docId = 'status')."
     },
     "/sosia_chats/{chatId}": {
       "schema": { "$ref": "#/entities/SosiaChat" },

@@ -19,6 +19,8 @@ import com.example.data.FacialAnalysisResult
 import com.example.data.FacialSimilarityCalculator
 import com.example.data.GlobalSosiaMatch
 import com.example.data.ImageStorageHelper
+import com.example.data.LoyaltyCalculator
+import com.example.data.LoyaltyTier
 import com.example.data.MatchGenderFilter
 import com.example.data.ROOT_ADMIN_EMAIL
 import com.example.data.ReportReason
@@ -28,10 +30,12 @@ import com.example.data.SosiaChat
 import com.example.data.SosiaChatMessage
 import com.example.data.SosiaFirestoreRepository
 import com.example.data.SosiaProfile
+import com.example.data.UserLoyaltyStatus
 import com.example.data.VirtualAtlasCatalog
 import com.example.data.WORLD_CITY_PRESETS
 import com.example.data.WorldCityPreset
 import com.example.data.buildSosiaChatId
+import com.example.loyalty.LoyaltyReminderManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -495,6 +499,111 @@ class SosiaViewModel(
         initialValue = emptyList(),
     )
 
+    val loyaltyStatus: StateFlow<UserLoyaltyStatus> =
+        firestoreRepo.observeLoyaltyStatus(currentUserId)
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                Log.w(VM_TAG, "Error observing loyalty status", firestoreError ?: error)
+                emit(UserLoyaltyStatus(userId = currentUserId))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = UserLoyaltyStatus(userId = currentUserId),
+            )
+
+    private val _isClaimingCheckIn = MutableStateFlow(false)
+    val isClaimingCheckIn: StateFlow<Boolean> = _isClaimingCheckIn.asStateFlow()
+
+    private val _pendingAtlasMatchUserId = MutableStateFlow<String?>(null)
+    val pendingAtlasMatchUserId: StateFlow<String?> = _pendingAtlasMatchUserId.asStateFlow()
+
+    val dailySosiaMatch: StateFlow<GlobalSosiaMatch?> = combine(
+        globalMatches,
+        loyaltyStatus,
+    ) { matches, _ ->
+        LoyaltyCalculator.selectDailySosiaMatch(
+            userId = currentUserId,
+            todayIso = LoyaltyCalculator.todayIsoDate(),
+            rankedMatches = matches,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = null,
+    )
+
+    fun requestOpenMatchInAtlas(userId: String) {
+        _pendingAtlasMatchUserId.value = userId
+    }
+
+    fun consumePendingAtlasMatchUserId() {
+        _pendingAtlasMatchUserId.value = null
+    }
+
+    fun shouldAutoUnlockInsight(match: GlobalSosiaMatch): Boolean {
+        if (!featureFlags.value.loyaltyEnabled) return false
+        val tier = loyaltyStatus.value.resolvedTier()
+        if (tier.unlocksAllMatchesAutoInsight) return true
+        val dailyId = dailySosiaMatch.value?.profile?.userId
+        return tier.unlocksDailySosiaAutoInsight && dailyId != null && dailyId == match.profile.userId
+    }
+
+    fun performDailyCheckIn(context: Context) {
+        if (!featureFlags.value.loyaltyEnabled || _isClaimingCheckIn.value) return
+        val appContext = context.applicationContext
+        val current = loyaltyStatus.value
+        val todayIso = LoyaltyCalculator.todayIsoDate()
+        val outcome = LoyaltyCalculator.applyCheckIn(
+            current = current,
+            userId = currentUserId,
+            todayIso = todayIso,
+        )
+        if (outcome.alreadyCheckedInToday) {
+            LoyaltyReminderManager.recordLocalCheckIn(
+                appContext,
+                outcome.updatedStatus.lastCheckInDate,
+                outcome.updatedStatus.currentStreak,
+            )
+            return
+        }
+
+        _isClaimingCheckIn.value = true
+        viewModelScope.launch {
+            val saveResult = firestoreRepo.saveLoyaltyStatus(outcome.updatedStatus)
+            _isClaimingCheckIn.value = false
+            if (saveResult.isSuccess) {
+                val tier = outcome.updatedStatus.resolvedTier()
+                LoyaltyReminderManager.recordLocalCheckIn(
+                    appContext,
+                    outcome.updatedStatus.lastCheckInDate,
+                    outcome.updatedStatus.currentStreak,
+                )
+                firestoreRepo.syncPublicProfileLoyalty(
+                    tier = tier,
+                    streakDays = outcome.updatedStatus.currentStreak,
+                )
+                _statusBanner.value = if (outcome.rankedUpTo != null) {
+                    appContext.getString(
+                        R.string.loyalty_rank_up_banner,
+                        appContext.getString(outcome.rankedUpTo.labelRes),
+                    )
+                } else {
+                    appContext.getString(
+                        R.string.loyalty_checkin_success_banner,
+                        outcome.updatedStatus.currentStreak,
+                    )
+                }
+            } else {
+                _statusBanner.value = saveResult.exceptionOrNull()?.localizedMessage
+                    ?: appContext.getString(R.string.loyalty_checkin_failed_banner)
+            }
+        }
+    }
+
     fun setMatchGenderFilter(filter: MatchGenderFilter) {
         _matchGenderFilter.value = filter
     }
@@ -599,6 +708,7 @@ class SosiaViewModel(
                     val portraitBase64 = withContext(Dispatchers.IO) {
                         ImageStorageHelper.encodePortraitBase64(bitmap)
                     }
+                    val currentLoyalty = loyaltyStatus.value
                     val publishResult = firestoreRepo.publishOrUpdateProfile(
                         displayName = currentUserName.ifBlank { "Sosia Explorer" },
                         cityPreset = cityPreset,
@@ -607,6 +717,8 @@ class SosiaViewModel(
                         portraitBase64 = portraitBase64,
                         existingProfile = null,
                         isPublic = true,
+                        loyaltyTier = currentLoyalty.takeIf { it.totalCheckIns > 0 }?.resolvedTier(),
+                        loyaltyStreakDays = currentLoyalty.takeIf { it.totalCheckIns > 0 }?.currentStreak,
                     )
                     if (publishResult.isSuccess) {
                         _statusBanner.value = appContext.getString(
@@ -808,6 +920,7 @@ class SosiaViewModel(
                 }
             }
 
+            val currentLoyalty = loyaltyStatus.value
             val result = firestoreRepo.publishOrUpdateProfile(
                 displayName = displayName.ifBlank { currentUserName },
                 cityPreset = cityPreset,
@@ -816,6 +929,8 @@ class SosiaViewModel(
                 portraitBase64 = portraitBase64,
                 existingProfile = existing,
                 isPublic = isPublic,
+                loyaltyTier = currentLoyalty.takeIf { it.totalCheckIns > 0 }?.resolvedTier(),
+                loyaltyStreakDays = currentLoyalty.takeIf { it.totalCheckIns > 0 }?.currentStreak,
             )
             _isPublishingProfile.value = false
             _statusBanner.value = result.fold(
@@ -1009,7 +1124,8 @@ class SosiaViewModel(
                     return@launch
                 }
 
-                // 2. Wipe local thumbnails, captures & playful cache
+                // 2. Wipe local thumbnails, captures, reminders & playful cache
+                LoyaltyReminderManager.setReminderEnabled(appContext, false)
                 withContext(Dispatchers.IO) {
                     ImageStorageHelper.clearAllLocalScans(appContext)
                 }

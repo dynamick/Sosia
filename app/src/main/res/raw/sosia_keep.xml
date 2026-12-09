@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/recaptcha_site_key,@string/firestore_database_id,@string/admob_app_id,@string/admob_banner_unit_id,@string/admob_rewarded_unit_id" />

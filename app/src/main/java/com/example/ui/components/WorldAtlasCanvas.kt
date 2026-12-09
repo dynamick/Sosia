@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.GlobalSosiaMatch
 import com.example.data.SosiaProfile
+import com.example.ui.theme.LocalSosiaDesignTokens
 import kotlin.math.hypot
 
 // Stylized simplified landmass polygons in normalized equirectangular (0..1, 0..1) space
@@ -57,6 +58,7 @@ fun WorldAtlasMapCard(
     onSelectProfile: (SosiaProfile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tokens = LocalSosiaDesignTokens.current
     val accentPrimary = MaterialTheme.colorScheme.primary
     val accentSecondary = MaterialTheme.colorScheme.secondary
 
@@ -67,7 +69,7 @@ fun WorldAtlasMapCard(
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF121620), Color(0xFF1A202E), Color(0xFF11141C)),
+                    colors = listOf(tokens.darkCardStart, tokens.darkCardEnd, tokens.darkOverlaySurface),
                 ),
             )
             .semantics { contentDescription = "Global Sosia Atlas map showing ${publicProfiles.size} indexed profiles" },
@@ -116,10 +118,10 @@ fun WorldAtlasMapCard(
                     }
                     close()
                 }
-                drawPath(path = path, color = Color(0xFF283145).copy(alpha = 0.72f))
+                drawPath(path = path, color = tokens.canvasLandFill.copy(alpha = 0.72f))
                 drawPath(
                     path = path,
-                    color = Color(0xFF475573).copy(alpha = 0.45f),
+                    color = tokens.canvasLandStroke.copy(alpha = 0.45f),
                     style = Stroke(width = 1.5f),
                 )
             }
@@ -161,8 +163,8 @@ fun WorldAtlasMapCard(
                 val isTopMatch = profile.userId in topMatchIds
                 val pinColor = when {
                     isOwn -> accentPrimary
-                    isSelected -> Color(0xFFF5BE5B)
-                    isTopMatch -> Color(0xFF2CE0C8)
+                    isSelected -> tokens.canvasSecondaryAccent
+                    isTopMatch -> tokens.canvasAccent
                     else -> accentSecondary
                 }
                 val haloRadius = when {
@@ -198,7 +200,7 @@ fun WorldAtlasMapCard(
 
         // Top-left Atlas Badge
         Surface(
-            color = Color(0xFF0E1118).copy(alpha = 0.78f),
+            color = tokens.darkOverlaySurface.copy(alpha = 0.78f),
             shape = RoundedCornerShape(50),
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -207,14 +209,14 @@ fun WorldAtlasMapCard(
             Text(
                 text = stringResource(R.string.global_profiles_badge, publicProfiles.size),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFFF5F2EC),
+                color = tokens.darkCardInk,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
 
         // Bottom-right legend
         Surface(
-            color = Color(0xFF0E1118).copy(alpha = 0.75f),
+            color = tokens.darkOverlaySurface.copy(alpha = 0.75f),
             shape = RoundedCornerShape(50),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -227,7 +229,7 @@ fun WorldAtlasMapCard(
                     stringResource(R.string.global_tap_pin_badge)
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF2CE0C8),
+                color = tokens.canvasAccent,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             )
         }

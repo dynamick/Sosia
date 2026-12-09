@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,15 +20,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.WarningAmber
+import com.example.ui.icons.DeleteOutline
+import com.example.ui.icons.Logout
+import com.example.ui.icons.Palette
+import com.example.ui.icons.Shield
+import com.example.ui.icons.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,11 +54,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ads.SosiaAdsManager
 import com.example.data.AdminAccessConfig
@@ -61,6 +73,25 @@ import com.example.data.AppFeatureFlags
 import com.example.data.ContentReportRecord
 import com.example.data.ROOT_ADMIN_EMAIL
 import com.example.ui.StreamState
+import com.example.ui.theme.AmberTertiaryLight
+import com.example.ui.theme.CobaltPrimaryLight
+import com.example.ui.theme.FrauncesFontFamily
+import com.example.ui.theme.LandmarkTealLight
+import com.example.ui.theme.MatchaLeafHighlight
+import com.example.ui.theme.MatchaLightBackground
+import com.example.ui.theme.MatchaOliveBrand
+import com.example.ui.theme.MatchaSageAccent
+import com.example.ui.theme.MatchaSecondaryLight
+import com.example.ui.theme.MatchaTertiaryLight
+import com.example.ui.theme.PlaywriteUsTradFontFamily
+import com.example.ui.theme.PlusJakartaSansFontFamily
+import com.example.ui.theme.SosiaDesignSystem
+import com.example.ui.theme.StudioLightBackground
+import com.example.ui.theme.TinderDarkBackground
+import com.example.ui.theme.TinderFlameEnd
+import com.example.ui.theme.TinderFlameStart
+import com.example.ui.theme.TinderGoldLight
+import com.example.ui.theme.TinderSecondaryLight
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -79,6 +110,18 @@ internal fun AdminFeatureFlagsSection(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        item {
+            DesignSystemThemePickerCard(
+                activeDesignSystem = SosiaDesignSystem.fromWireValue(flags.designSystemTheme),
+                isSaving = isSaving,
+                onSelectDesignSystem = { selectedTheme ->
+                    if (flags.designSystemTheme != selectedTheme.wireValue) {
+                        onSaveFlags(flags.copy(designSystemTheme = selectedTheme.wireValue))
+                    }
+                },
+            )
+        }
+
         item {
             Card(
                 shape = RoundedCornerShape(22.dp),
@@ -170,6 +213,14 @@ internal fun AdminFeatureFlagsSection(
                         onCheckedChange = {
                             onSaveFlags(flags.copy(launchBoostVirtualProfilesEnabled = it))
                         },
+                    )
+                    FeatureFlagRow(
+                        title = stringResource(R.string.admin_flag_loyalty),
+                        description = stringResource(R.string.admin_flag_loyalty_desc),
+                        checked = flags.loyaltyEnabled,
+                        enabled = !isSaving,
+                        tag = "flag_switch_loyalty",
+                        onCheckedChange = { onSaveFlags(flags.copy(loyaltyEnabled = it)) },
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     FeatureFlagRow(
@@ -322,6 +373,240 @@ internal fun AdminFeatureFlagsSection(
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun DesignSystemThemePickerCard(
+    activeDesignSystem: SosiaDesignSystem,
+    isSaving: Boolean,
+    onSelectDesignSystem: (SosiaDesignSystem) -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Palette,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = stringResource(R.string.admin_theme_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Text(
+                text = stringResource(R.string.admin_theme_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DesignSystemOptionTile(
+                    title = stringResource(R.string.admin_theme_editorial_name),
+                    description = stringResource(R.string.admin_theme_editorial_desc),
+                    selected = activeDesignSystem == SosiaDesignSystem.SOSIA_EDITORIAL,
+                    enabled = !isSaving,
+                    bannerBrush = Brush.linearGradient(
+                        colors = listOf(CobaltPrimaryLight, LandmarkTealLight),
+                    ),
+                    swatches = listOf(
+                        StudioLightBackground,
+                        CobaltPrimaryLight,
+                        LandmarkTealLight,
+                        AmberTertiaryLight,
+                    ),
+                    previewShape = RoundedCornerShape(14.dp),
+                    specimenFontFamily = FrauncesFontFamily,
+                    tag = "theme_card_sosia_editorial",
+                    onClick = { onSelectDesignSystem(SosiaDesignSystem.SOSIA_EDITORIAL) },
+                )
+
+                DesignSystemOptionTile(
+                    title = stringResource(R.string.admin_theme_tinder_name),
+                    description = stringResource(R.string.admin_theme_tinder_desc),
+                    selected = activeDesignSystem == SosiaDesignSystem.TINDER,
+                    enabled = !isSaving,
+                    bannerBrush = Brush.linearGradient(
+                        colors = listOf(TinderFlameStart, TinderFlameEnd),
+                    ),
+                    swatches = listOf(
+                        TinderDarkBackground,
+                        TinderFlameStart,
+                        TinderSecondaryLight,
+                        TinderGoldLight,
+                    ),
+                    previewShape = RoundedCornerShape(22.dp),
+                    specimenFontFamily = PlusJakartaSansFontFamily,
+                    tag = "theme_card_tinder",
+                    onClick = { onSelectDesignSystem(SosiaDesignSystem.TINDER) },
+                )
+
+                DesignSystemOptionTile(
+                    title = stringResource(R.string.admin_theme_matcha_name),
+                    description = stringResource(R.string.admin_theme_matcha_desc),
+                    selected = activeDesignSystem == SosiaDesignSystem.MATCHA,
+                    enabled = !isSaving,
+                    bannerBrush = Brush.linearGradient(
+                        colors = listOf(MatchaOliveBrand, MatchaSecondaryLight),
+                    ),
+                    swatches = listOf(
+                        MatchaLightBackground,
+                        MatchaOliveBrand,
+                        MatchaSageAccent,
+                        MatchaLeafHighlight,
+                        MatchaTertiaryLight,
+                    ),
+                    previewShape = RoundedCornerShape(10.dp),
+                    specimenFontFamily = PlaywriteUsTradFontFamily,
+                    tag = "theme_card_matcha",
+                    onClick = { onSelectDesignSystem(SosiaDesignSystem.MATCHA) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesignSystemOptionTile(
+    title: String,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    bannerBrush: Brush,
+    swatches: List<Color>,
+    previewShape: RoundedCornerShape,
+    specimenFontFamily: FontFamily,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .minimumInteractiveComponentSize()
+            .clickable(enabled = enabled, onClick = onClick)
+            .testTag(tag),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Visual specimen square previewing each theme's accent gradient, radius, and heading typeface
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(previewShape)
+                    .background(bannerBrush),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Aa",
+                    fontFamily = specimenFontFamily,
+                    fontWeight = if (specimenFontFamily == PlaywriteUsTradFontFamily) {
+                        FontWeight.Normal
+                    } else {
+                        FontWeight.Bold
+                    },
+                    fontSize = if (specimenFontFamily == PlaywriteUsTradFontFamily) 17.sp else 19.sp,
+                    color = Color.White,
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (selected) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(999.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.admin_theme_active_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 2.dp),
+                ) {
+                    swatches.forEach { swatchColor ->
+                        Box(
+                            modifier = Modifier
+                                .size(13.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor),
+                        )
+                    }
+                }
+            }
+
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = stringResource(R.string.admin_theme_active_badge),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
     }
 }
 

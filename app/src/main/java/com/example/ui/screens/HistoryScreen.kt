@@ -20,16 +20,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.icons.AdminPanelSettings
+import com.example.ui.icons.Block
+import com.example.ui.icons.DeleteForever
+import com.example.ui.icons.DeleteOutline
+import com.example.ui.icons.Logout
+import com.example.ui.icons.PrivacyTip
+import com.example.ui.icons.Public
+import com.example.ui.icons.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,6 +71,7 @@ import com.example.ui.SosiaViewModel
 import com.example.ui.StreamState
 import com.example.ui.components.DeleteAccountConfirmDialog
 import com.example.ui.components.PrivacyAndSafetyDialog
+import com.example.ui.components.ProfileLoyaltyPassportCard
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -90,6 +91,9 @@ fun HistoryScreen(
     val blockedUsersState by viewModel.blockedUsersState.collectAsStateWithLifecycle()
     val isDeletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    val featureFlags by viewModel.featureFlags.collectAsStateWithLifecycle()
+    val loyaltyStatus by viewModel.loyaltyStatus.collectAsStateWithLifecycle()
+    val isClaimingCheckIn by viewModel.isClaimingCheckIn.collectAsStateWithLifecycle()
     val privacyOptionsRequired by SosiaAdsManager.privacyOptionsRequired.collectAsStateWithLifecycle()
 
     var showPrivacyDialog by remember { mutableStateOf(false) }
@@ -199,6 +203,16 @@ fun HistoryScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (featureFlags.loyaltyEnabled) {
+                item {
+                    ProfileLoyaltyPassportCard(
+                        status = loyaltyStatus,
+                        isClaimingCheckIn = isClaimingCheckIn,
+                        onClaimCheckIn = { viewModel.performDailyCheckIn(context) },
+                    )
                 }
             }
 
