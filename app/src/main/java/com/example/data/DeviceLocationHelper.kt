@@ -110,30 +110,34 @@ object DeviceLocationHelper {
 
     @SuppressLint("MissingPermission")
     private suspend fun fetchCoarseLocation(context: Context): Location? {
-        val fusedClient = LocationServices.getFusedLocationProviderClient(context)
+        val fusedClient = runCatching {
+            LocationServices.getFusedLocationProviderClient(context)
+        }.getOrNull()
 
-        // 1. Try fresh balanced-accuracy current location
-        val fresh = withTimeoutOrNull(8_000L) {
-            val cts = CancellationTokenSource()
-            try {
-                fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).await()
-            } catch (e: Exception) {
-                Log.w(LOC_TAG, "getCurrentLocation failed: ${e.message}")
-                null
-            } finally {
-                cts.cancel()
+        if (fusedClient != null) {
+            // 1. Try fresh balanced-accuracy current location
+            val fresh = withTimeoutOrNull(8_000L) {
+                val cts = CancellationTokenSource()
+                try {
+                    fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token).await()
+                } catch (e: Exception) {
+                    Log.w(LOC_TAG, "getCurrentLocation failed: ${e.message}")
+                    null
+                } finally {
+                    cts.cancel()
+                }
             }
-        }
-        if (fresh != null) return fresh
+            if (fresh != null) return fresh
 
-        // 2. Fallback to Fused lastLocation
-        val lastFused = try {
-            withTimeoutOrNull(3_000L) { fusedClient.lastLocation.await() }
-        } catch (e: Exception) {
-            Log.w(LOC_TAG, "lastLocation failed: ${e.message}")
-            null
+            // 2. Fallback to Fused lastLocation
+            val lastFused = try {
+                withTimeoutOrNull(3_000L) { fusedClient.lastLocation.await() }
+            } catch (e: Exception) {
+                Log.w(LOC_TAG, "lastLocation failed: ${e.message}")
+                null
+            }
+            if (lastFused != null) return lastFused
         }
-        if (lastFused != null) return lastFused
 
         // 3. Fallback to system LocationManager last known coarse/network/passive location
         return try {
@@ -163,11 +167,24 @@ object DeviceLocationHelper {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 withTimeoutOrNull(5_000L) {
                     suspendCancellableCoroutine { cont ->
-                        geocoder.getFromLocation(latitude, longitude, 1) { addresses ->
-                            if (cont.isActive) {
-                                cont.resume(addresses.firstOrNull())
-                            }
-                        }
+                        geocoder.getFromLocation(
+                            latitude,
+                            longitude,
+                            1,
+                            object : Geocoder.GeocodeListener {
+                                override fun onGeocode(addresses: MutableList<Address>) {
+                                    if (cont.isActive) {
+                                        cont.resume(addresses.firstOrNull())
+                                    }
+                                }
+
+                                override fun onError(errorMessage: String?) {
+                                    if (cont.isActive) {
+                                        cont.resume(null)
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
             } else {

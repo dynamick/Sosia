@@ -26,9 +26,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,37 +87,45 @@ fun SosiaAdBanner(
             ) {
                 val adWidthDp = maxWidth.value.toInt().coerceIn(320, 728)
                 val adView = remember(adUnitId, adWidthDp) {
-                    AdView(context).apply {
-                        setAdSize(
-                            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-                                context,
-                                adWidthDp,
-                            ),
-                        )
-                        this.adUnitId = adUnitId
-                        loadAd(AdRequest.Builder().build())
-                    }
+                    runCatching {
+                        AdView(context).apply {
+                            setAdSize(
+                                AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+                                    context,
+                                    adWidthDp,
+                                ),
+                            )
+                            this.adUnitId = adUnitId
+                            loadAd(AdRequest.Builder().build())
+                        }
+                    }.onFailure { err ->
+                        Log.w("SosiaAdBanner", "Unable to initialize AdView safely", err)
+                    }.getOrNull()
                 }
 
-                DisposableEffect(lifecycleOwner, adView) {
-                    val observer = LifecycleEventObserver { _, event ->
-                        when (event) {
-                            Lifecycle.Event.ON_RESUME -> runCatching { adView.resume() }
-                            Lifecycle.Event.ON_PAUSE -> runCatching { adView.pause() }
-                            else -> Unit
+                if (adView != null) {
+                    DisposableEffect(lifecycleOwner, adView) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            when (event) {
+                                Lifecycle.Event.ON_RESUME -> runCatching { adView.resume() }
+                                Lifecycle.Event.ON_PAUSE -> runCatching { adView.pause() }
+                                else -> Unit
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            runCatching { adView.destroy() }
                         }
                     }
-                    lifecycleOwner.lifecycle.addObserver(observer)
-                    onDispose {
-                        lifecycleOwner.lifecycle.removeObserver(observer)
-                        runCatching { adView.destroy() }
+
+                    key(adView) {
+                        AndroidView(
+                            factory = { adView },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
-
-                AndroidView(
-                    factory = { adView },
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }

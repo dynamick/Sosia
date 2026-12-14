@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        Google AdMob configuration.
-        Default values below are official Google AdMob TEST IDs (safe for development & emulator testing).
-        Before publishing to Google Play, replace these three values with your real AdMob App ID
-        and Ad Unit IDs from https://admob.google.com
+        Production Google AdMob configuration for Sosia (com.aistudio.sosia.krmvqx).
+        Debug builds automatically override these with official Google test IDs in
+        app/src/debug/res/values/admob.xml to prevent invalid traffic during development.
     -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
-    <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-0492991953798066~9798791247</string>
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-0492991953798066/7115566396</string>
+    <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-0492991953798066/2984749696</string>
 </resources>

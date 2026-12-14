@@ -167,13 +167,25 @@ fun ScanScreen(
         }
     }
 
+    fun launchCameraCapture() {
+        val uri = ImageStorageHelper.createCameraCaptureUri(context)
+        if (uri == null) {
+            cameraNotice = context.getString(R.string.camera_permission_denied)
+            return
+        }
+        pendingCameraUriString = uri.toString()
+        runCatching {
+            takePictureLauncher.launch(uri)
+        }.onFailure {
+            cameraNotice = context.getString(R.string.camera_permission_denied)
+        }
+    }
+
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            val uri = ImageStorageHelper.createCameraCaptureUri(context)
-            pendingCameraUriString = uri.toString()
-            takePictureLauncher.launch(uri)
+            launchCameraCapture()
         } else {
             cameraNotice = context.getString(R.string.camera_permission_denied)
         }
@@ -194,18 +206,24 @@ fun ScanScreen(
             Manifest.permission.CAMERA,
         ) == PackageManager.PERMISSION_GRANTED
         if (hasCamera) {
-            val uri = ImageStorageHelper.createCameraCaptureUri(context)
-            pendingCameraUriString = uri.toString()
-            takePictureLauncher.launch(uri)
+            launchCameraCapture()
         } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            runCatching {
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }.onFailure {
+                cameraNotice = context.getString(R.string.camera_permission_denied)
+            }
         }
     }
 
     fun executeGalleryLaunch() {
-        singlePhotoPicker.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-        )
+        runCatching {
+            singlePhotoPicker.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
+        }.onFailure {
+            cameraNotice = it.localizedMessage ?: "Unable to open photo picker on this device."
+        }
     }
 
     fun startScanAction(action: PendingScanAction) {

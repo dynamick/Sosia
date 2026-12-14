@@ -83,7 +83,7 @@ class LoyaltyReminderWorker(
         )
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification_sosia)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -156,19 +156,23 @@ object LoyaltyReminderManager {
     }
 
     private fun scheduleDailyWorker(context: Context) {
-        val initialDelayMs = computeDelayToNextEveningMillis(targetHour = 19, targetMinute = 0)
-        val request = PeriodicWorkRequestBuilder<LoyaltyReminderWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(initialDelayMs, TimeUnit.MILLISECONDS)
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request,
-        )
+        runCatching {
+            val initialDelayMs = computeDelayToNextEveningMillis(targetHour = 19, targetMinute = 0)
+            val request = PeriodicWorkRequestBuilder<LoyaltyReminderWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(initialDelayMs, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request,
+            )
+        }
     }
 
     private fun cancelDailyWorker(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        runCatching {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        }
     }
 
     private fun computeDelayToNextEveningMillis(targetHour: Int, targetMinute: Int): Long {

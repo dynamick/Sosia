@@ -115,7 +115,11 @@ fun PublishProfileDialog(
         if (hasCoarse) {
             fetchDeviceLocation()
         } else {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            runCatching {
+                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }.onFailure {
+                locationStatus = LocationFetchStatus.UNAVAILABLE
+            }
         }
     }
 

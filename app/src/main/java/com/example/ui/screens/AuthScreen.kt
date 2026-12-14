@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,10 +49,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import coil.compose.AsyncImage
 import com.example.R
 import com.example.firebase.attemptAutoSignIn
 import com.example.firebase.onGoogleSignInClicked
@@ -67,7 +66,9 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
     val tokens = LocalSosiaDesignTokens.current
     val isTinder = tokens.designSystem == SosiaDesignSystem.TINDER
 
@@ -111,8 +112,8 @@ fun AuthScreen(
                             .height(236.dp)
                             .clip(RoundedCornerShape(28.dp)),
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_sosia_hero_1796197406650),
+                        AsyncImage(
+                            model = R.drawable.img_sosia_hero_1796197406650,
                             contentDescription = "Global facial landmark constellation atlas",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),

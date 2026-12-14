@@ -733,6 +733,11 @@ class SosiaViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                Log.e(VM_TAG, "Photo analysis ran out of memory", e)
+                _analysisState.value = AnalysisUiState.Error(
+                    "Image is too large for available memory. Please try another photo.",
+                )
             } catch (e: Exception) {
                 Log.e(VM_TAG, "Photo analysis failed", e)
                 _analysisState.value = AnalysisUiState.Error(
@@ -856,6 +861,11 @@ class SosiaViewModel(
                 _dualCompareState.value = DualCompareUiState.Success(result)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: OutOfMemoryError) {
+                Log.e(VM_TAG, "Dual face comparison ran out of memory", e)
+                _dualCompareState.value = DualCompareUiState.Error(
+                    "Selected photos are too large for available memory. Please try smaller images.",
+                )
             } catch (e: Exception) {
                 Log.e(VM_TAG, "Dual face comparison failed", e)
                 _dualCompareState.value = DualCompareUiState.Error(
@@ -909,13 +919,19 @@ class SosiaViewModel(
         _isPublishingProfile.value = true
         viewModelScope.launch {
             val portraitBase64 = withContext(Dispatchers.IO) {
-                val currentBitmap = _selectedBitmap.value
-                    ?: _selectedPhotoUri.value?.let { uri ->
-                        ImageStorageHelper.decodeScaledBitmap(appContext, uri, maxDim = 320)
+                try {
+                    val currentBitmap = _selectedBitmap.value
+                        ?: _selectedPhotoUri.value?.let { uri ->
+                            ImageStorageHelper.decodeScaledBitmap(appContext, uri, maxDim = 320)
+                        }
+                    if (currentBitmap != null) {
+                        ImageStorageHelper.encodePortraitBase64(currentBitmap)
+                    } else {
+                        existing?.portraitBase64
                     }
-                if (currentBitmap != null) {
-                    ImageStorageHelper.encodePortraitBase64(currentBitmap)
-                } else {
+                } catch (_: OutOfMemoryError) {
+                    existing?.portraitBase64
+                } catch (_: Exception) {
                     existing?.portraitBase64
                 }
             }

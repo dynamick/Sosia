@@ -96,6 +96,7 @@ fun WorldAtlasMapCard(
         ) {
             val w = size.width
             val h = size.height
+            if (w <= 0f || h <= 0f) return@Canvas
 
             // Graticule grid
             val gridColor = Color.White.copy(alpha = 0.06f)
@@ -139,6 +140,7 @@ fun WorldAtlasMapCard(
                     moveTo(origin.x, origin.y)
                     quadraticTo(midX, midY.coerceAtLeast(12f), target.x, target.y)
                 }
+                val gradientEnd = if (origin == target) target + Offset(1f, 1f) else target
                 drawPath(
                     path = arcPath,
                     brush = Brush.linearGradient(
@@ -147,7 +149,7 @@ fun WorldAtlasMapCard(
                             accentSecondary.copy(alpha = if (index == 0) 0.95f else 0.55f),
                         ),
                         start = origin,
-                        end = target,
+                        end = gradientEnd,
                     ),
                     style = Stroke(width = if (index == 0) 3.2f else 1.8f, cap = StrokeCap.Round),
                 )

@@ -43,6 +43,8 @@ object ImageStorageHelper {
             }
             if (resized != bitmap) resized.recycle()
             encoded.takeIf { it.isNotEmpty() && it.length <= 200_000 }
+        } catch (_: OutOfMemoryError) {
+            null
         } catch (_: Exception) {
             null
         }
@@ -57,45 +59,71 @@ object ImageStorageHelper {
         }
     }
 
-    fun createCameraCaptureUri(context: Context): Uri {
-        val capturesDir = File(context.cacheDir, "captures").apply { mkdirs() }
-        val captureFile = File(capturesDir, "sosia_capture_${System.currentTimeMillis()}.jpg")
-        return FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            captureFile,
-        )
+    fun createCameraCaptureUri(context: Context): Uri? {
+        return runCatching {
+            val capturesDir = File(context.cacheDir, "captures").apply { mkdirs() }
+            val captureFile = File(capturesDir, "sosia_capture_${System.currentTimeMillis()}.jpg")
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                captureFile,
+            )
+        }.getOrNull()
     }
 
     fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int = MAX_ANALYSIS_DIMENSION): Bitmap? {
-        val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, boundsOptions)
-        }
-        val origW = boundsOptions.outWidth
-        val origH = boundsOptions.outHeight
-        if (origW <= 0 || origH <= 0) return null
+        return try {
+            val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOptions)
+            }
+            val origW = boundsOptions.outWidth
+            val origH = boundsOptions.outHeight
+            if (origW <= 0 || origH <= 0) return null
 
-        var sampleSize = 1
-        while (max(origW / sampleSize, origH / sampleSize) > maxDim * 2) {
-            sampleSize *= 2
-        }
+            var sampleSize = 1
+            while (max(origW / sampleSize, origH / sampleSize) > maxDim * 2) {
+                sampleSize *= 2
+            }
 
-        val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOptions)
-        } ?: return null
+            var decoded: Bitmap? = null
+            var attempts = 0
+            while (decoded == null && attempts < 3) {
+                val decodeOptions = BitmapFactory.Options().apply {
+                    inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                decoded = try {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream, null, decodeOptions)
+                    }
+                } catch (_: OutOfMemoryError) {
+                    sampleSize *= 2
+                    null
+                }
+                attempts++
+            }
+            val source = decoded ?: return null
 
-        val rotated = applyExifOrientation(context, uri, decoded)
-        val scale = maxDim.toFloat() / max(rotated.width, rotated.height).toFloat()
-        return if (scale < 1f) {
-            val targetW = (rotated.width * scale).toInt().coerceAtLeast(1)
-            val targetH = (rotated.height * scale).toInt().coerceAtLeast(1)
-            val scaled = Bitmap.createScaledBitmap(rotated, targetW, targetH, true)
-            if (scaled != rotated) rotated.recycle()
-            scaled
-        } else {
-            rotated
+            val rotated = applyExifOrientation(context, uri, source)
+            val scale = maxDim.toFloat() / max(rotated.width, rotated.height).toFloat()
+            if (scale < 1f) {
+                val targetW = (rotated.width * scale).toInt().coerceAtLeast(1)
+                val targetH = (rotated.height * scale).toInt().coerceAtLeast(1)
+                try {
+                    val scaled = Bitmap.createScaledBitmap(rotated, targetW, targetH, true)
+                    if (scaled != rotated) rotated.recycle()
+                    scaled
+                } catch (_: OutOfMemoryError) {
+                    rotated
+                }
+            } else {
+                rotated
+            }
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -120,6 +148,8 @@ object ImageStorageHelper {
             }
             if (toSave != bitmap) toSave.recycle()
             filename
+        } catch (_: OutOfMemoryError) {
+            null
         } catch (_: Exception) {
             null
         }
@@ -215,8 +245,14 @@ object ImageStorageHelper {
             else -> return bitmap
         }
 
-        val transformed = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-        if (transformed != bitmap) bitmap.recycle()
-        return transformed
+        return try {
+            val transformed = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            if (transformed != bitmap) bitmap.recycle()
+            transformed
+        } catch (_: OutOfMemoryError) {
+            bitmap
+        } catch (_: Exception) {
+            bitmap
+        }
     }
 }

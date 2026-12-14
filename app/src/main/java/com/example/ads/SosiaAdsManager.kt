@@ -173,7 +173,12 @@ object SosiaAdsManager {
                 UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
                     val consentInformation = UserMessagingPlatform.getConsentInformation(activity.applicationContext)
                     updatePrivacyOptionsStatus(consentInformation)
-                    _canRequestAds.value = consentInformation.canRequestAds()
+                    val allowed = consentInformation.canRequestAds()
+                    _canRequestAds.value = allowed
+                    if (!allowed) {
+                        cachedRewardedAd = null
+                        _rewardedAdState.value = RewardedAdState.Idle
+                    }
                     onDismissed(formError?.message)
                 }
             } catch (t: Throwable) {

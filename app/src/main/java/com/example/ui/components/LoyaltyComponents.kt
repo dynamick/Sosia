@@ -728,7 +728,12 @@ fun ProfileLoyaltyPassportCard(
                                     reminderEnabled = true
                                     LoyaltyReminderManager.setReminderEnabled(context, true)
                                 } else {
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    runCatching {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }.onFailure {
+                                        permissionDeniedNotice = true
+                                        reminderEnabled = false
+                                    }
                                 }
                             } else {
                                 permissionDeniedNotice = false

@@ -234,7 +234,7 @@ object LoyaltyCalculator {
         if (rankedMatches.isEmpty()) return null
         val pool = rankedMatches.take(12)
         val seed = "$userId|$todayIso".hashCode()
-        val index = abs(seed) % pool.size
+        val index = (seed and 0x7fffffff) % pool.size
         return pool[index]
     }
 

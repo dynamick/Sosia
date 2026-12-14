@@ -61,6 +61,7 @@ fun FacialLandmarkOverlay(
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
 
         // Corner viewfinder brackets
         val inset = w * 0.06f
