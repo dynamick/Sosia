@@ -262,6 +262,7 @@
     <string name="maintenance_body">We are applying quick improvements to keep Sosia fast and reliable. Please check back in a few minutes.</string>
     <string name="flag_disabled_scan_notice">AI face scanning is temporarily paused by the administrator.</string>
     <string name="flag_daily_limit_reached">You reached today\'s limit of %1$d AI scans. Please try again tomorrow.</string>
+    <string name="flag_daily_limit_reached_single">You used your free daily AI face analysis. Please try again tomorrow.</string>
     <string name="flag_disabled_compare_notice">Dual photo comparison is temporarily paused by the administrator.</string>
     <string name="flag_disabled_atlas_title">Global Atlas Paused</string>
     <string name="flag_disabled_atlas_notice">The Global Atlas is temporarily unavailable while updates are in progress.</string>
@@ -289,6 +290,7 @@
     <string name="ads_rewarded_unavailable_banner">No rewarded video is available right now. Please try again shortly.</string>
     <string name="ads_limit_dialog_title">Daily scan limit reached</string>
     <string name="ads_limit_dialog_body">You used your %1$d daily AI scans. Watch a short video ad to unlock +1 extra scan right now.</string>
+    <string name="ads_limit_dialog_body_single">You used your free daily AI face analysis. Watch a short video ad to unlock +1 extra analysis right now.</string>
     <string name="ads_privacy_options_button">Manage ad consent</string>
     <string name="ads_privacy_updated_banner">Advertising privacy preferences updated.</string>
     <string name="policy_section_ads_title">5. Advertising &amp; Consent</string>

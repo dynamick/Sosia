@@ -274,7 +274,11 @@ fun DailyLimitRewardedDialog(
         },
         text = {
             Text(
-                text = stringResource(R.string.ads_limit_dialog_body, dailyLimit),
+                text = if (dailyLimit == 1) {
+                    stringResource(R.string.ads_limit_dialog_body_single)
+                } else {
+                    stringResource(R.string.ads_limit_dialog_body, dailyLimit)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

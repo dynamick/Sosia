@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -36,9 +37,14 @@ import com.example.data.WORLD_CITY_PRESETS
 import com.example.data.WorldCityPreset
 import com.example.data.buildSosiaChatId
 import com.example.loyalty.LoyaltyReminderManager
+import com.example.ml.FACE_EMBEDDING_DIM
+import com.example.ml.OnDeviceFaceEngine
+import com.example.ml.VirtualAtlasEmbeddingStore
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.auth
@@ -152,8 +158,36 @@ class SosiaViewModel(
     private val _showDailyLimitRewardDialog = MutableStateFlow(false)
     val showDailyLimitRewardDialog: StateFlow<Boolean> = _showDailyLimitRewardDialog.asStateFlow()
 
+    private var pendingQuotaPhotoUri: Uri? = null
+
     private fun todayQuotaDateKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    fun hasRemainingDailyScan(context: Context): Boolean {
+        val limit = featureFlags.value.dailyScanLimitPerUser
+        if (limit <= 0L || _isAdmin.value) return true
+        val prefs = context.applicationContext.getSharedPreferences("sosia_quota_prefs", Context.MODE_PRIVATE)
+        val today = todayQuotaDateKey()
+        val used = prefs.getInt("scans_${currentUserId}_$today", 0)
+        val bonus = prefs.getInt("bonus_scans_${currentUserId}_$today", 0)
+        return used < limit.toInt() + bonus
+    }
+
+    fun promptDailyLimitReached(context: Context) {
+        val appContext = context.applicationContext
+        val flags = featureFlags.value
+        refreshDailyQuota(appContext)
+        if (flags.rewardedAdsEnabled) {
+            _showDailyLimitRewardDialog.value = true
+        } else {
+            val dailyLimit = flags.dailyScanLimitPerUser.toInt()
+            _statusBanner.value = if (dailyLimit == 1) {
+                appContext.getString(R.string.flag_daily_limit_reached_single)
+            } else {
+                appContext.getString(R.string.flag_daily_limit_reached, dailyLimit)
+            }
+        }
+    }
 
     fun refreshDailyQuota(context: Context) {
         val appContext = context.applicationContext
@@ -181,9 +215,15 @@ class SosiaViewModel(
         refreshDailyQuota(appContext)
         _showDailyLimitRewardDialog.value = false
         _statusBanner.value = appContext.getString(R.string.ads_rewarded_earned_banner)
+        val pendingUri = pendingQuotaPhotoUri
+        pendingQuotaPhotoUri = null
+        if (pendingUri != null) {
+            analyzeSelectedPhoto(appContext, pendingUri)
+        }
     }
 
     fun dismissDailyLimitRewardDialog() {
+        pendingQuotaPhotoUri = null
         _showDailyLimitRewardDialog.value = false
     }
 
@@ -212,6 +252,20 @@ class SosiaViewModel(
         return true
     }
 
+    private fun refundDailyScanQuota(context: Context) {
+        val limit = featureFlags.value.dailyScanLimitPerUser
+        if (limit <= 0L || _isAdmin.value) return
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("sosia_quota_prefs", Context.MODE_PRIVATE)
+        val today = todayQuotaDateKey()
+        val usedKey = "scans_${currentUserId}_$today"
+        val used = prefs.getInt(usedKey, 0)
+        if (used > 0) {
+            prefs.edit().putInt(usedKey, used - 1).apply()
+            refreshDailyQuota(appContext)
+        }
+    }
+
     private val rawPublicProfilesState: StateFlow<StreamState<List<SosiaProfile>>> =
         firestoreRepo.observePublicProfiles()
             .map<List<SosiaProfile>, StreamState<List<SosiaProfile>>> { StreamState.Success(it) }
@@ -233,12 +287,22 @@ class SosiaViewModel(
     val publicProfilesState: StateFlow<StreamState<List<SosiaProfile>>> = combine(
         rawPublicProfilesState,
         featureFlags,
-    ) { realState, flags ->
+        VirtualAtlasEmbeddingStore.embeddings,
+    ) { realState, flags, virtualEmbeddings ->
         when (realState) {
             is StreamState.Success -> {
                 if (flags.launchBoostVirtualProfilesEnabled) {
                     val realIds = realState.data.map { it.userId }.toSet()
-                    val virtualProfiles = VirtualAtlasCatalog.profiles.filterNot { it.userId in realIds }
+                    val virtualProfiles = VirtualAtlasCatalog.profiles
+                        .filterNot { it.userId in realIds }
+                        .map { vp ->
+                            val emb = virtualEmbeddings[vp.userId]
+                            if (emb != null && emb.size == FACE_EMBEDDING_DIM) {
+                                vp.copy(faceEmbedding = emb)
+                            } else {
+                                vp
+                            }
+                        }
                     StreamState.Success(realState.data + virtualProfiles)
                 } else {
                     realState
@@ -634,15 +698,12 @@ class SosiaViewModel(
         }
         if (!checkAndConsumeDailyScanQuota(appContext)) {
             if (flags.rewardedAdsEnabled) {
-                _showDailyLimitRewardDialog.value = true
-            } else {
-                _statusBanner.value = appContext.getString(
-                    R.string.flag_daily_limit_reached,
-                    flags.dailyScanLimitPerUser.toInt(),
-                )
+                pendingQuotaPhotoUri = uri
             }
+            promptDailyLimitReached(appContext)
             return
         }
+        VirtualAtlasEmbeddingStore.ensureIndexed(appContext)
         restoreJob?.cancel()
         _selectedPhotoUri.value = uri
         _restoredPhotoModel.value = uri
@@ -653,18 +714,47 @@ class SosiaViewModel(
                     ImageStorageHelper.decodeScaledBitmap(appContext, uri)
                 }
                 if (bitmap == null) {
+                    refundDailyScanQuota(appContext)
                     _analysisState.value = AnalysisUiState.Error("Unable to read the selected image.")
                     return@launch
                 }
                 _selectedBitmap.value = bitmap
 
-                val analysis = aiRepo.analyzeFace(bitmap)
-                if (!analysis.faceDetected) {
+                // Step 1: On-device MediaPipe 478-landmark detection + MobileFaceNet 192-D embedding.
+                // Rejects photos without a clear face BEFORE invoking Gemini (zero API & quota waste).
+                val onDevice = OnDeviceFaceEngine.analyzeBitmap(appContext, bitmap)
+                if (onDevice != null && !onDevice.faceDetected) {
+                    refundDailyScanQuota(appContext)
                     _analysisState.value = AnalysisUiState.NoFaceDetected(
-                        analysis.noFaceReason
+                        "No clear human face detected. Try a front-facing, well-lit portrait.",
+                    )
+                    return@launch
+                }
+
+                // Step 2: Cloud Gemini editorial & appearance analysis (archetype, eye/hair, traits).
+                val cloudAnalysis = aiRepo.analyzeFace(bitmap)
+                if (!cloudAnalysis.faceDetected) {
+                    _analysisState.value = AnalysisUiState.NoFaceDetected(
+                        cloudAnalysis.noFaceReason
                             ?: "No clear human face detected. Try a front-facing, well-lit portrait.",
                     )
                     return@launch
+                }
+
+                // Step 3: Fuse pixel-accurate on-device landmarks, anthropometric geometry, and 192-D embedding.
+                val analysis = if (onDevice != null && onDevice.faceDetected) {
+                    cloudAnalysis.copy(
+                        landmarkCoords = onDevice.landmarkCoords18.takeIf { it.size == 18 }
+                            ?: cloudAnalysis.landmarkCoords,
+                        featureVector = FacialSimilarityCalculator.blendGeometricVectors(
+                            onDeviceVector8 = onDevice.geometricVector8,
+                            cloudVector8 = cloudAnalysis.featureVector,
+                        ),
+                        faceEmbedding = onDevice.faceEmbedding.takeIf { it.size == FACE_EMBEDDING_DIM }
+                            ?: cloudAnalysis.faceEmbedding,
+                    )
+                } else {
+                    cloudAnalysis
                 }
 
                 _analysisState.value = AnalysisUiState.Success(analysis)
@@ -749,6 +839,7 @@ class SosiaViewModel(
 
     fun restoreLatestScanIfNeeded(context: Context) {
         val appContext = context.applicationContext
+        VirtualAtlasEmbeddingStore.ensureIndexed(appContext)
         val scansStream = scansState.value
         val ownProfileStream = ownProfileState.value
         val ownProfile = (ownProfileStream as? StreamState.Success)?.data
@@ -787,9 +878,11 @@ class SosiaViewModel(
                             avatarUrl = it.avatarUrl,
                         )
                     }
-                _analysisState.value = AnalysisUiState.Success(
-                    latestScan.toAnalysisResult().copy(playfulProfile = cachedPlayful),
-                )
+                val restored = latestScan.toAnalysisResult().copy(playfulProfile = cachedPlayful)
+                _analysisState.value = AnalysisUiState.Success(restored)
+                if (restored.faceEmbedding.size != FACE_EMBEDDING_DIM) {
+                    enrichRestoredEmbeddingAsync(appContext, localFile, currentOwnProfile?.portraitBase64)
+                }
             }
             return
         }
@@ -799,7 +892,51 @@ class SosiaViewModel(
                 portraitBase64 = ownProfile.portraitBase64,
                 avatarUrl = ownProfile.avatarUrl,
             )
-            _analysisState.value = AnalysisUiState.Success(ownProfile.toAnalysisResult())
+            val restored = ownProfile.toAnalysisResult()
+            _analysisState.value = AnalysisUiState.Success(restored)
+            if (restored.faceEmbedding.size != FACE_EMBEDDING_DIM) {
+                enrichRestoredEmbeddingAsync(appContext, null, ownProfile.portraitBase64)
+            }
+        }
+    }
+
+    /**
+     * Silently computes the 192-D on-device MobileFaceNet embedding for a returning legacy user
+     * from their already-stored local thumbnail or cloud portraitBase64 without consuming a scan.
+     */
+    private fun enrichRestoredEmbeddingAsync(
+        appContext: Context,
+        localFile: File?,
+        portraitBase64: String?,
+    ) {
+        viewModelScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    when {
+                        localFile != null && localFile.isFile ->
+                            BitmapFactory.decodeFile(localFile.absolutePath)
+                        !portraitBase64.isNullOrBlank() ->
+                            ImageStorageHelper.decodePortraitBase64Bytes(portraitBase64)?.let { bytes ->
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }
+                        else -> null
+                    }
+                }.getOrNull()
+            } ?: return@launch
+
+            val onDevice = try {
+                OnDeviceFaceEngine.analyzeBitmap(appContext, bitmap)
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
+            if (onDevice != null && onDevice.faceDetected && onDevice.faceEmbedding.size == FACE_EMBEDDING_DIM) {
+                val current = _analysisState.value
+                if (current is AnalysisUiState.Success && current.result.faceEmbedding.size != FACE_EMBEDDING_DIM) {
+                    _analysisState.value = AnalysisUiState.Success(
+                        current.result.copy(faceEmbedding = onDevice.faceEmbedding),
+                    )
+                }
+            }
         }
     }
 
@@ -857,8 +994,43 @@ class SosiaViewModel(
                     _dualCompareState.value = DualCompareUiState.Error("Could not decode one of the selected photos.")
                     return@launch
                 }
-                val result = aiRepo.compareTwoFaces(bmpA, bmpB)
-                _dualCompareState.value = DualCompareUiState.Success(result)
+                val onDeviceA = OnDeviceFaceEngine.analyzeBitmap(appContext, bmpA)
+                val onDeviceB = OnDeviceFaceEngine.analyzeBitmap(appContext, bmpB)
+                if ((onDeviceA != null && !onDeviceA.faceDetected) ||
+                    (onDeviceB != null && !onDeviceB.faceDetected)
+                ) {
+                    _dualCompareState.value = DualCompareUiState.Success(
+                        DualComparisonResult(
+                            bothFacesDetected = false,
+                            similarityPercent = 0,
+                            verdictTitle = "Face Not Detected",
+                            explanation = "Please make sure both photos show a clear, front-facing human face.",
+                            sharedLandmarks = emptyList(),
+                            keyDifferences = emptyList(),
+                        ),
+                    )
+                    return@launch
+                }
+
+                val cloudResult = aiRepo.compareTwoFaces(bmpA, bmpB)
+                val embeddingScore = if (onDeviceA != null && onDeviceB != null) {
+                    FacialSimilarityCalculator.calibratedEmbeddingScore(
+                        onDeviceA.faceEmbedding,
+                        onDeviceB.faceEmbedding,
+                    )
+                } else {
+                    null
+                }
+                val finalResult = if (cloudResult.bothFacesDetected && embeddingScore != null) {
+                    val calibratedPercent = (
+                        (embeddingScore * 100.0 * 0.65) +
+                            (cloudResult.similarityPercent * 0.35)
+                        ).roundToInt().coerceIn(8, 99)
+                    cloudResult.copy(similarityPercent = calibratedPercent)
+                } else {
+                    cloudResult
+                }
+                _dualCompareState.value = DualCompareUiState.Success(finalResult)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: OutOfMemoryError) {

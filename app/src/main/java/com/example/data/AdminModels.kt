@@ -28,7 +28,7 @@ data class AppFeatureFlags(
     val rewardedAdsEnabled: Boolean = true,
     val loyaltyEnabled: Boolean = true,
     val maintenanceMode: Boolean = false,
-    val dailyScanLimitPerUser: Long = 10L,
+    val dailyScanLimitPerUser: Long = 1L,
     val designSystemTheme: String = DESIGN_SYSTEM_SOSIA_EDITORIAL,
     val updatedBy: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null,

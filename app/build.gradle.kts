@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.sosia.krmvqx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "8.0"
+    versionCode = 9
+    versionName = "9.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -76,6 +76,9 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+  androidResources {
+    noCompress += listOf("tflite", "task")
+  }
 }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
@@ -132,6 +135,8 @@ dependencies {
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
   implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.mediapipe.tasks.vision)
+  implementation(libs.litert)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

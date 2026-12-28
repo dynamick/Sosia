@@ -131,13 +131,14 @@ fun ScanScreen(
     val remainingDailyScans by viewModel.remainingDailyScans.collectAsStateWithLifecycle()
     val bonusScansToday by viewModel.bonusScansToday.collectAsStateWithLifecycle()
     val showDailyLimitRewardDialog by viewModel.showDailyLimitRewardDialog.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val rewardedAdState by SosiaAdsManager.rewardedAdState.collectAsStateWithLifecycle()
 
     LaunchedEffect(scansState, ownProfileState) {
         viewModel.restoreLatestScanIfNeeded(context)
     }
 
-    LaunchedEffect(featureFlags.dailyScanLimitPerUser) {
+    LaunchedEffect(featureFlags.dailyScanLimitPerUser, isAdmin) {
         viewModel.refreshDailyQuota(context)
     }
 
@@ -147,6 +148,7 @@ fun ScanScreen(
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var cameraNotice by remember { mutableStateOf<String?>(null) }
     var pendingScanAction by remember { mutableStateOf<PendingScanAction?>(null) }
+    var pendingBlockedScanAction by remember { mutableStateOf<PendingScanAction?>(null) }
     var showChangePhotoDialog by remember { mutableStateOf(false) }
 
     val consentPrefs = remember(context) {
@@ -227,6 +229,15 @@ fun ScanScreen(
     }
 
     fun startScanAction(action: PendingScanAction) {
+        if (!featureFlags.aiScanEnabled) {
+            viewModel.showTransientBanner(context.getString(R.string.flag_disabled_scan_notice))
+            return
+        }
+        if (!viewModel.hasRemainingDailyScan(context)) {
+            pendingBlockedScanAction = if (featureFlags.rewardedAdsEnabled) action else null
+            viewModel.promptDailyLimitReached(context)
+            return
+        }
         val alreadyPublished = (ownProfileState as? StreamState.Success)?.data != null
         if (hasAcceptedConsent || alreadyPublished) {
             if (action == PendingScanAction.CAMERA) executeCameraLaunch() else executeGalleryLaunch()
@@ -243,7 +254,14 @@ fun ScanScreen(
         }
         SosiaAdsManager.showRewardedAd(
             activity = activity,
-            onRewardEarned = { viewModel.grantRewardedBonusScan(context) },
+            onRewardEarned = {
+                viewModel.grantRewardedBonusScan(context)
+                val blockedAction = pendingBlockedScanAction
+                pendingBlockedScanAction = null
+                if (blockedAction != null) {
+                    startScanAction(blockedAction)
+                }
+            },
             onUnavailable = {
                 viewModel.showTransientBanner(context.getString(R.string.ads_rewarded_unavailable_banner))
             },
@@ -551,7 +569,10 @@ fun ScanScreen(
             dailyLimit = featureFlags.dailyScanLimitPerUser.toInt(),
             isAdLoading = rewardedAdState == RewardedAdState.Loading,
             onWatchAd = ::launchRewardedAd,
-            onDismiss = viewModel::dismissDailyLimitRewardDialog,
+            onDismiss = {
+                pendingBlockedScanAction = null
+                viewModel.dismissDailyLimitRewardDialog()
+            },
         )
     }
 }

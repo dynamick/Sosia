@@ -80,6 +80,7 @@ data class FacialAnalysisResult(
     val distinctiveTraits: List<String> = emptyList(),
     val featureVector: List<Double> = emptyList(),
     val landmarkCoords: List<Double> = emptyList(),
+    val faceEmbedding: List<Double> = emptyList(),
     val playfulProfile: PlayfulPortraitProfile? = null,
 ) {
     fun landmarkPoints(): List<FacialLandmarkPoint> {
@@ -195,6 +196,7 @@ data class SosiaProfile(
     val distinctiveTraits: List<String> = emptyList(),
     val featureVector: List<Double> = emptyList(),
     val landmarkCoords: List<Double> = emptyList(),
+    val faceEmbedding: List<Double> = emptyList(),
     val avatarUrl: String? = null,
     val portraitBase64: String? = null,
     val loyaltyTier: String? = null,
@@ -220,6 +222,7 @@ data class SosiaProfile(
         distinctiveTraits = distinctiveTraits,
         featureVector = featureVector,
         landmarkCoords = landmarkCoords,
+        faceEmbedding = faceEmbedding,
     )
 }
 
@@ -242,6 +245,7 @@ data class FaceScan(
     val distinctiveTraits: List<String> = emptyList(),
     val featureVector: List<Double> = emptyList(),
     val landmarkCoords: List<Double> = emptyList(),
+    val faceEmbedding: List<Double> = emptyList(),
     val topMatchScore: Long = 0L,
     val topMatchName: String? = null,
     val localPhotoPath: String? = null,
@@ -263,6 +267,7 @@ data class FaceScan(
         distinctiveTraits = distinctiveTraits,
         featureVector = featureVector,
         landmarkCoords = landmarkCoords,
+        faceEmbedding = faceEmbedding,
     )
 }
 

@@ -262,6 +262,7 @@
     <string name="maintenance_body">Stiamo applicando rapidi miglioramenti per mantenere Sosia veloce e affidabile. Riprova tra qualche minuto.</string>
     <string name="flag_disabled_scan_notice">La scansione volto AI è temporaneamente in pausa dall\'amministratore.</string>
     <string name="flag_daily_limit_reached">Hai raggiunto il limite giornaliero di %1$d scansioni AI. Riprova domani.</string>
+    <string name="flag_daily_limit_reached_single">Hai già usato la tua analisi del volto gratuita di oggi. Riprova domani.</string>
     <string name="flag_disabled_compare_notice">Il confronto tra due foto è temporaneamente disabilitato dall\'amministratore.</string>
     <string name="flag_disabled_atlas_title">Atlante Globale in Pausa</string>
     <string name="flag_disabled_atlas_notice">L\'Atlante Globale è temporaneamente non disponibile per aggiornamenti.</string>
@@ -289,6 +290,7 @@
     <string name="ads_rewarded_unavailable_banner">Nessun video con premio disponibile al momento. Riprova tra poco.</string>
     <string name="ads_limit_dialog_title">Limite giornaliero raggiunto</string>
     <string name="ads_limit_dialog_body">Hai usato le tue %1$d scansioni AI giornaliere. Guarda un breve video per sbloccare subito +1 scansione extra.</string>
+    <string name="ads_limit_dialog_body_single">Hai usato la tua analisi del volto gratuita di oggi. Guarda un breve video pubblicitario per sbloccare subito +1 analisi extra.</string>
     <string name="ads_privacy_options_button">Gestisci consenso annunci</string>
     <string name="ads_privacy_updated_banner">Preferenze sul consenso pubblicitario aggiornate.</string>
     <string name="policy_section_ads_title">5. Pubblicità e Consenso</string>

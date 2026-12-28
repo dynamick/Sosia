@@ -21,6 +21,64 @@ object FacialSimilarityCalculator {
     private val featureWeights = doubleArrayOf(1.35, 1.30, 1.15, 0.95, 1.25, 0.95, 1.35, 1.20)
     private const val RMS_SIGMA = 0.165
     private const val METRIC_BAR_SIGMA = 0.24
+    private const val EMBEDDING_SIGMOID_SLOPE = 6.2
+    private const val EMBEDDING_SIGMOID_MIDPOINT = 0.32
+
+    /**
+     * Blends pixel-accurate on-device MediaPipe anthropometric ratios (70%) with Gemini's
+     * perceptual feature vector (30%) so both legacy profiles and modern scans stay aligned.
+     */
+    fun blendGeometricVectors(
+        onDeviceVector8: List<Double>,
+        cloudVector8: List<Double>,
+    ): List<Double> {
+        if (onDeviceVector8.size != 8) return cloudVector8
+        if (cloudVector8.size != 8) return onDeviceVector8
+        return List(8) { idx ->
+            val a = onDeviceVector8[idx].coerceIn(0.05, 0.95)
+            val b = cloudVector8[idx].coerceIn(0.05, 0.95)
+            val blended = (a * 0.70) + (b * 0.30)
+            (blended * 10_000.0).roundToInt() / 10_000.0
+        }
+    }
+
+    /**
+     * Computes L2-normalized cosine similarity in [-1.0, 1.0] between two on-device face embeddings,
+     * returning `null` if either profile is a legacy profile without a valid embedding.
+     */
+    fun cosineSimilarity(
+        embeddingA: List<Double>,
+        embeddingB: List<Double>,
+    ): Double? {
+        if (embeddingA.size < 64 || embeddingA.size != embeddingB.size) return null
+        var dot = 0.0
+        var normA = 0.0
+        var normB = 0.0
+        for (i in embeddingA.indices) {
+            val a = embeddingA[i]
+            val b = embeddingB[i]
+            if (!a.isFinite() || !b.isFinite()) return null
+            dot += a * b
+            normA += a * a
+            normB += b * b
+        }
+        val denom = sqrt(normA) * sqrt(normB)
+        if (denom < 1e-8) return null
+        return (dot / denom).coerceIn(-1.0, 1.0)
+    }
+
+    /**
+     * Maps raw MobileFaceNet cosine similarity into a human-intuitive [0.05, 0.99] lookalike score.
+     */
+    fun calibratedEmbeddingScore(
+        embeddingA: List<Double>,
+        embeddingB: List<Double>,
+    ): Double? {
+        val cos = cosineSimilarity(embeddingA, embeddingB) ?: return null
+        val clamped = cos.coerceIn(-0.2, 1.0)
+        val sigmoid = 1.0 / (1.0 + exp(-EMBEDDING_SIGMOID_SLOPE * (clamped - EMBEDDING_SIGMOID_MIDPOINT)))
+        return sigmoid.coerceIn(0.05, 0.99)
+    }
 
     val CANONICAL_FACE_SHAPES = listOf("Oval", "Round", "Square", "Heart", "Diamond", "Oblong")
     val CANONICAL_EYE_SHAPES = listOf("Almond", "Round", "Hooded", "Deep-set", "Monolid", "Upturned", "Downturned")
@@ -204,7 +262,7 @@ object FacialSimilarityCalculator {
             null
         }
 
-        val finalRaw = if (appearanceWeightTotal > 0.0) {
+        val legacyFinalRaw = if (appearanceWeightTotal > 0.0) {
             val appearanceScore = (appearanceWeightedSum / appearanceWeightTotal).coerceIn(0.0, 1.0)
             // Scale appearance influence smoothly by coverage (full 0.38 weight when eye+hair all present)
             val appearanceWeight = 0.38 * appearanceWeightTotal.coerceIn(0.0, 1.0)
@@ -224,6 +282,22 @@ object FacialSimilarityCalculator {
         } else {
             // Pure geometry fallback for legacy profiles lacking appearance metadata
             (structureScore * 0.88).coerceAtMost(0.84)
+        }
+
+        val embeddingScore = calibratedEmbeddingScore(query.faceEmbedding, candidate.faceEmbedding)
+        val finalRaw = if (embeddingScore != null) {
+            val visualContext = if (appearanceWeightTotal > 0.0) {
+                val appearanceScore = (appearanceWeightedSum / appearanceWeightTotal).coerceIn(0.0, 1.0)
+                (structureScore * 0.45) + (appearanceScore * 0.55)
+            } else {
+                structureScore
+            }
+            val linearHybrid = (embeddingScore * 0.68) + (visualContext * 0.32)
+            val harmonicHybrid = sqrt((embeddingScore * visualContext).coerceIn(0.0, 1.0))
+            ((linearHybrid * 0.86) + (harmonicHybrid * 0.14)).coerceIn(0.08, 0.99)
+        } else {
+            // Seamless backward compatibility when either profile lacks an on-device embedding
+            legacyFinalRaw
         }
 
         val percent = (finalRaw * 100.0).roundToInt().coerceIn(8, 99)

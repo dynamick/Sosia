@@ -95,7 +95,7 @@ import com.example.ui.theme.TinderSecondaryLight
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private val DAILY_QUOTA_PRESETS = listOf(0L, 3L, 5L, 10L, 20L, 50L)
+private val DAILY_QUOTA_PRESETS = listOf(0L, 1L, 3L, 5L, 10L, 20L, 50L)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

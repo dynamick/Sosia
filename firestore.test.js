@@ -792,4 +792,53 @@ test("User loyalty status enforces owner isolation, strict schema bounds, and pu
   await assertSucceeds(aliceLoyaltyRef.delete());
 });
 
+test("Optional 192-D faceEmbedding is accepted when valid, optional for legacy profiles, and rejected when malformed", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const validEmbedding = Array.from({ length: 192 }, (_, idx) =>
+    Number((Math.sin(idx + 1) * 0.1).toFixed(5))
+  );
+
+  // Create profile WITH valid 192-D embedding succeeds
+  const profileRef = aliceDb.collection("sosia_profiles").doc(ALICE_UID);
+  await assertSucceeds(
+    profileRef.set({
+      ...validProfilePayload(ALICE_UID, "public"),
+      faceEmbedding: validEmbedding,
+    })
+  );
+
+  // Updating profile with a new valid 192-D embedding succeeds
+  await assertSucceeds(
+    profileRef.update({
+      faceEmbedding: validEmbedding.map((v) => Number((-v).toFixed(5))),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Saving private scan WITH valid 192-D embedding succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("scans").doc("scan_emb_1").set({
+      ...validScanPayload(ALICE_UID),
+      faceEmbedding: validEmbedding,
+    })
+  );
+
+  // Malformed embeddings (wrong length or out of [-1, 1] range) must be rejected
+  await assertFails(
+    profileRef.update({
+      faceEmbedding: [0.1, 0.2, 0.3],
+      updatedAt: new Date(Date.now() - 250),
+    })
+  );
+  const outOfRange = [...validEmbedding];
+  outOfRange[0] = 1.5;
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("scans").doc("scan_emb_bad").set({
+      ...validScanPayload(ALICE_UID),
+      faceEmbedding: outOfRange,
+    })
+  );
+});
+
+
 
