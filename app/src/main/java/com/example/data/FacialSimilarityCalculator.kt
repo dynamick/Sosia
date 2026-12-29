@@ -5,21 +5,42 @@ import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+import com.example.ml.VOLUMETRIC_3D_DIM
+
 /**
  * Calibrated multi-factor facial & appearance similarity engine.
  *
  * Combines:
- * 1. Facial geometry vector similarity (weighted RMS Gaussian kernel + 0.5-centered cosine correlation)
+ * 1. On-device MobileFaceNet 192-D identity embedding similarity (when available on both profiles).
+ * 2. Rigid 3D volumetric facial ratios (12 pose- & expression-invariant skull/depth ratios from the
+ *    478-point 3D face mesh: nose projection/convexity, orbital depth, malar relief, jaw taper, chin).
+ * 3. Facial geometry vector similarity (weighted RMS Gaussian kernel + 0.5-centered cosine correlation)
  *    to avoid positive-orthant cosine inflation.
- * 2. Structural facial categories (face shape, eye shape, nose profile, jawline) with semantic adjacency.
- * 3. Eye color perceptual similarity (Dark Brown, Brown, Hazel, Amber, Green, Blue, Grey).
- * 4. Hair similarity across three independent axes: color, style/texture (form), and length.
- * 5. A harmonic coherence factor so major discrepancies in either facial structure or eye/hair appearance
- *    realistically separate strong lookalikes from unrelated profiles.
+ * 4. Structural facial categories (face shape, eye shape, nose profile, jawline) with semantic adjacency.
+ * 5. Eye color perceptual similarity & hair similarity across color, style, and length.
+ * 6. A harmonic coherence factor so major discrepancies across axes realistically separate strong
+ *    lookalikes from unrelated profiles.
  */
 object FacialSimilarityCalculator {
     private val featureWeights = doubleArrayOf(1.35, 1.30, 1.15, 0.95, 1.25, 0.95, 1.35, 1.20)
+    // Weights for the 12 rigid 3D volumetric ratios (prioritizing nose projection/bridge, orbital depth,
+    // malar cheekbone relief, cranial width, and jaw taper).
+    private val volumetric3dWeights = doubleArrayOf(
+        1.35, // 0 Nose tip projection (Z)
+        1.25, // 1 Nasal bridge elevation (Z)
+        1.20, // 2 Nasal dorsum convexity
+        1.00, // 3 Nasal tip slope
+        1.10, // 4 Inter-canthal 3D span
+        1.25, // 5 Orbital socket depth (Z)
+        1.05, // 6 Brow ridge prominence (Z)
+        1.30, // 7 Cheekbone anterior relief (Z)
+        1.25, // 8 Bizygomatic 3D width ratio
+        1.10, // 9 Nasal alar width-to-length ratio
+        1.20, // 10 Mandibular tapering ratio (3D)
+        1.15, // 11 Chin anterior projection (Z)
+    )
     private const val RMS_SIGMA = 0.165
+    private const val VOLUMETRIC_3D_RMS_SIGMA = 0.18
     private const val METRIC_BAR_SIGMA = 0.24
     private const val EMBEDDING_SIGMOID_SLOPE = 6.2
     private const val EMBEDDING_SIGMOID_MIDPOINT = 0.32
@@ -78,6 +99,53 @@ object FacialSimilarityCalculator {
         val clamped = cos.coerceIn(-0.2, 1.0)
         val sigmoid = 1.0 / (1.0 + exp(-EMBEDDING_SIGMOID_SLOPE * (clamped - EMBEDDING_SIGMOID_MIDPOINT)))
         return sigmoid.coerceIn(0.05, 0.99)
+    }
+
+    /**
+     * Computes a calibrated `[0.08, 0.99]` similarity score between two 12-D rigid 3D volumetric
+     * facial signatures using a weighted Gaussian RMS kernel blended with 0.5-centered cosine
+     * correlation. Returns `null` when either profile lacks a valid 12-D 3D signature (seamless
+     * backwards compatibility with legacy profiles).
+     */
+    fun calibratedVolumetric3dScore(
+        vecA: List<Double>,
+        vecB: List<Double>,
+    ): Double? {
+        if (vecA.size != VOLUMETRIC_3D_DIM || vecB.size != VOLUMETRIC_3D_DIM) return null
+        var weightedSqDiff = 0.0
+        var weightSum = 0.0
+        var centeredDot = 0.0
+        var centeredMagA = 0.0
+        var centeredMagB = 0.0
+
+        for (i in 0 until VOLUMETRIC_3D_DIM) {
+            val rawA = vecA[i]
+            val rawB = vecB[i]
+            if (!rawA.isFinite() || !rawB.isFinite()) return null
+            val a = rawA.coerceIn(0.0, 1.0)
+            val b = rawB.coerceIn(0.0, 1.0)
+            val w = volumetric3dWeights[i]
+            val diff = a - b
+            weightedSqDiff += (diff * diff) * w
+            weightSum += w
+
+            val ca = a - 0.5
+            val cb = b - 0.5
+            centeredDot += w * ca * cb
+            centeredMagA += w * ca * ca
+            centeredMagB += w * cb * cb
+        }
+
+        val weightedRms = sqrt(weightedSqDiff / weightSum)
+        val rbfScore = exp(-((weightedRms / VOLUMETRIC_3D_RMS_SIGMA) * (weightedRms / VOLUMETRIC_3D_RMS_SIGMA)))
+            .coerceIn(0.0, 1.0)
+        val centeredCosineUnit = if (centeredMagA > 0.0025 && centeredMagB > 0.0025) {
+            val cos = (centeredDot / (sqrt(centeredMagA) * sqrt(centeredMagB))).coerceIn(-1.0, 1.0)
+            (cos + 1.0) * 0.5
+        } else {
+            rbfScore
+        }
+        return ((rbfScore * 0.74) + (centeredCosineUnit * 0.26)).coerceIn(0.08, 0.99)
     }
 
     val CANONICAL_FACE_SHAPES = listOf("Oval", "Round", "Square", "Heart", "Diamond", "Oblong")
@@ -194,7 +262,16 @@ object FacialSimilarityCalculator {
                 jawSim * 0.22
             ).coerceIn(0.0, 1.0)
 
-        val structureScore = (vectorScore * 0.65 + categoricalScore * 0.35).coerceIn(0.0, 1.0)
+        val baseStructureScore = (vectorScore * 0.65 + categoricalScore * 0.35).coerceIn(0.0, 1.0)
+        val volumetric3dScore = calibratedVolumetric3dScore(
+            query.volumetric3dVector,
+            candidate.volumetric3dVector,
+        )
+        val structureScore = if (volumetric3dScore != null) {
+            ((baseStructureScore * 0.62) + (volumetric3dScore * 0.38)).coerceIn(0.0, 1.0)
+        } else {
+            baseStructureScore
+        }
 
         // Appearance traits (eye color + hair color, style/form, length)
         val qEyeColor = canonicalizeEyeColor(query.eyeColor.ifBlank { query.playfulProfile?.eyeColor.orEmpty() })
@@ -292,17 +369,28 @@ object FacialSimilarityCalculator {
             } else {
                 structureScore
             }
-            val linearHybrid = (embeddingScore * 0.68) + (visualContext * 0.32)
-            val harmonicHybrid = sqrt((embeddingScore * visualContext).coerceIn(0.0, 1.0))
-            ((linearHybrid * 0.86) + (harmonicHybrid * 0.14)).coerceIn(0.08, 0.99)
+            if (volumetric3dScore != null) {
+                val linearHybrid = (embeddingScore * 0.58) + (volumetric3dScore * 0.17) + (visualContext * 0.25)
+                val structuralAnchor = (volumetric3dScore * 0.50) + (visualContext * 0.50)
+                val harmonicHybrid = sqrt((embeddingScore * structuralAnchor).coerceIn(0.0, 1.0))
+                ((linearHybrid * 0.86) + (harmonicHybrid * 0.14)).coerceIn(0.08, 0.99)
+            } else {
+                val linearHybrid = (embeddingScore * 0.68) + (visualContext * 0.32)
+                val harmonicHybrid = sqrt((embeddingScore * visualContext).coerceIn(0.0, 1.0))
+                ((linearHybrid * 0.86) + (harmonicHybrid * 0.14)).coerceIn(0.08, 0.99)
+            }
         } else {
             // Seamless backward compatibility when either profile lacks an on-device embedding
             legacyFinalRaw
         }
 
         val percent = (finalRaw * 100.0).roundToInt().coerceIn(8, 99)
+        val volumetric3dPercent = volumetric3dScore?.let { (it * 100.0).roundToInt().coerceIn(8, 99) }
 
         val sharedTraits = buildList {
+            if (volumetric3dScore != null && volumetric3dScore >= 0.84) {
+                add("3D facial depth")
+            }
             if (eyeColorSim != null && eyeColorSim >= 0.95) {
                 add("$cEyeColor eyes")
             }
@@ -342,6 +430,7 @@ object FacialSimilarityCalculator {
                 comparisons.sortedByDescending { it.alignmentPercent }.take(2).map { "Aligned ${it.label.lowercase()}" }
             },
             metricComparisons = comparisons,
+            volumetric3dSimilarityPercent = volumetric3dPercent,
         )
     }
 

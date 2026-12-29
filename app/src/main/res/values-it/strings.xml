@@ -348,4 +348,28 @@
     <string name="loyalty_notif_title">Il tuo Sosia del Giorno ti aspetta</string>
     <string name="loyalty_notif_body_streak">Mantieni viva la tua serie di %1$d giorni e scopri il sosia selezionato oggi!</string>
     <string name="loyalty_notif_body_default">Fai check-in oggi per avviare la tua serie e scoprire il Sosia del Giorno!</string>
+
+    <string name="face3d_eyebrow">MASCHERA VOLUMETRICA 3D</string>
+    <string name="face3d_title">Il Tuo Volto 3D Fotorealistico</string>
+    <string name="face3d_subtitle">Ricostruito sul dispositivo dai punti landmark del viso con i colori reali della tua foto.</string>
+    <string name="face3d_badge_468">468 PUNTI 3D</string>
+    <string name="face3d_badge_relief">RILIEVO 3D</string>
+    <string name="face3d_drag_hint">Trascina per ruotare in 3D</string>
+    <string name="face3d_wireframe_on">Rete Attiva</string>
+    <string name="face3d_wireframe_off">Rete 3D</string>
+    <string name="face3d_orbit_on">Pausa</string>
+    <string name="face3d_orbit_off">Auto</string>
+    <string name="face3d_reset_view">Centra</string>
+    <string name="face3d_export_cta">Scarica / Esporta 3D (.GLB / .OBJ)</string>
+    <string name="face3d_export_dialog_title">Esporta Maschera 3D</string>
+    <string name="face3d_export_dialog_subtitle">Scegli un formato 3D standard compatibile con Blender, Unity, Unreal, Cinema 4D e visualizzatori 3D.</string>
+    <string name="face3d_export_glb_title">glTF 2.0 Binario (.GLB) · Consigliato</string>
+    <string name="face3d_export_glb_desc">File unico con mesh 3D, normali, UV e texture fotografica fotorealistica già inclusa.</string>
+    <string name="face3d_export_obj_title">Wavefront (.OBJ)</string>
+    <string name="face3d_export_obj_desc">Geometria 3D universale (vertici, UV e normali) apribile con qualsiasi software 3D o CAD.</string>
+    <string name="face3d_export_save_device">Salva sul dispositivo</string>
+    <string name="face3d_export_share_file">Condividi file</string>
+    <string name="face3d_export_working">Preparazione file 3D…</string>
+    <string name="face3d_export_saved">Maschera 3D salvata in formato .%1$s.</string>
+    <string name="face3d_export_failed">Impossibile esportare la maschera 3D al momento. Riprova.</string>
 </resources>

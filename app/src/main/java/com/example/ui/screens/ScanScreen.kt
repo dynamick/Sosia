@@ -96,6 +96,7 @@ import com.example.ads.RewardedAdState
 import com.example.ads.SosiaAdsManager
 import com.example.ads.findActivity
 import com.example.ui.components.DailyLimitRewardedDialog
+import com.example.ui.components.FaceMask3DCard
 import com.example.ui.components.FacialLandmarkOverlay
 import com.example.ui.components.FirstScanConsentDialog
 import com.example.ui.components.LoyaltyRankBadge
@@ -117,6 +118,8 @@ fun ScanScreen(
     val context = LocalContext.current
     val selectedPhotoUri by viewModel.selectedPhotoUri.collectAsStateWithLifecycle()
     val activePhotoModel by viewModel.activePhotoModel.collectAsStateWithLifecycle()
+    val selectedBitmap by viewModel.selectedBitmap.collectAsStateWithLifecycle()
+    val activeFaceMesh3d by viewModel.activeFaceMesh3d.collectAsStateWithLifecycle()
     val analysisState by viewModel.analysisState.collectAsStateWithLifecycle()
     val showLandmarks by viewModel.showLandmarksOverlay.collectAsStateWithLifecycle()
     val globalMatches by viewModel.globalMatches.collectAsStateWithLifecycle()
@@ -424,6 +427,18 @@ fun ScanScreen(
                 }
 
                 is AnalysisUiState.Success -> {
+                    val mesh3d = activeFaceMesh3d
+                    val textureBmp = selectedBitmap
+                    if (mesh3d != null && textureBmp != null && !textureBmp.isRecycled) {
+                        item {
+                            FaceMask3DCard(
+                                mesh = mesh3d,
+                                textureBitmap = textureBmp,
+                                onExportNotice = viewModel::showTransientBanner,
+                            )
+                        }
+                    }
+
                     item {
                         FacialSignatureCard(analysis = state.result)
                     }

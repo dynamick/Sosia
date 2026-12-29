@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.sosia.krmvqx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "9.0"
+    versionCode = 10
+    versionName = "10.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -77,7 +77,7 @@ android {
     includeInBundle = true
   }
   androidResources {
-    noCompress += listOf("tflite", "task")
+    noCompress += listOf("tflite")
   }
 }
 
@@ -135,7 +135,6 @@ dependencies {
   implementation(libs.play.services.ads)
   implementation(libs.user.messaging.platform)
   implementation(libs.androidx.work.runtime.ktx)
-  implementation(libs.mediapipe.tasks.vision)
   implementation(libs.litert)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)

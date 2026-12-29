@@ -2,7 +2,6 @@ package com.example.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -38,9 +37,11 @@ import com.example.data.WorldCityPreset
 import com.example.data.buildSosiaChatId
 import com.example.loyalty.LoyaltyReminderManager
 import com.example.ml.FACE_EMBEDDING_DIM
+import com.example.ml.FaceMesh3DBuilder
+import com.example.ml.FaceMesh3DData
 import com.example.ml.OnDeviceFaceEngine
+import com.example.ml.VOLUMETRIC_3D_DIM
 import com.example.ml.VirtualAtlasEmbeddingStore
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -288,7 +289,8 @@ class SosiaViewModel(
         rawPublicProfilesState,
         featureFlags,
         VirtualAtlasEmbeddingStore.embeddings,
-    ) { realState, flags, virtualEmbeddings ->
+        VirtualAtlasEmbeddingStore.volumetric3dVectors,
+    ) { realState, flags, virtualEmbeddings, virtualVolumetric3d ->
         when (realState) {
             is StreamState.Success -> {
                 if (flags.launchBoostVirtualProfilesEnabled) {
@@ -296,9 +298,13 @@ class SosiaViewModel(
                     val virtualProfiles = VirtualAtlasCatalog.profiles
                         .filterNot { it.userId in realIds }
                         .map { vp ->
-                            val emb = virtualEmbeddings[vp.userId]
-                            if (emb != null && emb.size == FACE_EMBEDDING_DIM) {
-                                vp.copy(faceEmbedding = emb)
+                            val validEmb = virtualEmbeddings[vp.userId]?.takeIf { it.size == FACE_EMBEDDING_DIM }
+                            val validVol = virtualVolumetric3d[vp.userId]?.takeIf { it.size == VOLUMETRIC_3D_DIM }
+                            if (validEmb != null || validVol != null) {
+                                vp.copy(
+                                    faceEmbedding = validEmb ?: vp.faceEmbedding,
+                                    volumetric3dVector = validVol ?: vp.volumetric3dVector,
+                                )
                             } else {
                                 vp
                             }
@@ -477,6 +483,9 @@ class SosiaViewModel(
     private val _selectedBitmap = MutableStateFlow<Bitmap?>(null)
     val selectedBitmap: StateFlow<Bitmap?> = _selectedBitmap.asStateFlow()
 
+    private val _activeFaceMesh3d = MutableStateFlow<FaceMesh3DData?>(null)
+    val activeFaceMesh3d: StateFlow<FaceMesh3DData?> = _activeFaceMesh3d.asStateFlow()
+
     private val _analysisState = MutableStateFlow<AnalysisUiState>(AnalysisUiState.Idle)
     val analysisState: StateFlow<AnalysisUiState> = _analysisState.asStateFlow()
 
@@ -549,13 +558,15 @@ class SosiaViewModel(
             val fallbackGender = ownGender.ifBlank {
                 FacialSimilarityCalculator.inferGenderFromDisplayName(currentUserName)
             }
-            FacialSimilarityCalculator.rankGlobalMatches(
-                query = analysis,
-                candidates = profiles,
-                excludeUserId = currentUserId,
-                genderFilter = genderFilter,
-                fallbackUserGender = fallbackGender,
-            )
+            runCatching {
+                FacialSimilarityCalculator.rankGlobalMatches(
+                    query = analysis,
+                    candidates = profiles,
+                    excludeUserId = currentUserId,
+                    genderFilter = genderFilter,
+                    fallbackUserGender = fallbackGender,
+                )
+            }.getOrElse { emptyList() }
         }
     }.stateIn(
         scope = viewModelScope,
@@ -703,10 +714,10 @@ class SosiaViewModel(
             promptDailyLimitReached(appContext)
             return
         }
-        VirtualAtlasEmbeddingStore.ensureIndexed(appContext)
         restoreJob?.cancel()
         _selectedPhotoUri.value = uri
         _restoredPhotoModel.value = uri
+        _activeFaceMesh3d.value = null
         _analysisState.value = AnalysisUiState.Analyzing
         viewModelScope.launch {
             try {
@@ -720,7 +731,7 @@ class SosiaViewModel(
                 }
                 _selectedBitmap.value = bitmap
 
-                // Step 1: On-device MediaPipe 478-landmark detection + MobileFaceNet 192-D embedding.
+                // Step 1: On-device MediaPipe 478-landmark 3D detection + MobileFaceNet 192-D embedding.
                 // Rejects photos without a clear face BEFORE invoking Gemini (zero API & quota waste).
                 val onDevice = OnDeviceFaceEngine.analyzeBitmap(appContext, bitmap)
                 if (onDevice != null && !onDevice.faceDetected) {
@@ -742,6 +753,8 @@ class SosiaViewModel(
                 }
 
                 // Step 3: Fuse pixel-accurate on-device landmarks, anthropometric geometry, and 192-D embedding.
+                val hasValidOnDeviceEmbedding =
+                    onDevice != null && onDevice.faceDetected && onDevice.faceEmbedding.size == FACE_EMBEDDING_DIM
                 val analysis = if (onDevice != null && onDevice.faceDetected) {
                     cloudAnalysis.copy(
                         landmarkCoords = onDevice.landmarkCoords18.takeIf { it.size == 18 }
@@ -750,6 +763,8 @@ class SosiaViewModel(
                             onDeviceVector8 = onDevice.geometricVector8,
                             cloudVector8 = cloudAnalysis.featureVector,
                         ),
+                        volumetric3dVector = onDevice.volumetric3dVector12.takeIf { it.size == VOLUMETRIC_3D_DIM }
+                            ?: cloudAnalysis.volumetric3dVector,
                         faceEmbedding = onDevice.faceEmbedding.takeIf { it.size == FACE_EMBEDDING_DIM }
                             ?: cloudAnalysis.faceEmbedding,
                     )
@@ -757,11 +772,17 @@ class SosiaViewModel(
                     cloudAnalysis
                 }
 
+                val faceMesh3d = onDevice?.faceMesh3d
+                    ?: runCatching {
+                        FaceMesh3DBuilder.buildFallbackFromNineLandmarks(analysis.landmarkCoords)
+                    }.getOrNull()
+                _activeFaceMesh3d.value = faceMesh3d
                 _analysisState.value = AnalysisUiState.Success(analysis)
 
                 val savedFile = withContext(Dispatchers.IO) {
                     val filename = ImageStorageHelper.saveScanThumbnail(appContext, bitmap)
                     ImageStorageHelper.savePlayfulProfile(appContext, filename, analysis.playfulProfile)
+                    ImageStorageHelper.saveFaceMesh3D(appContext, filename, faceMesh3d)
                     filename
                 }
                 val candidates = (publicProfilesState.value as? StreamState.Success)?.data.orEmpty()
@@ -821,17 +842,23 @@ class SosiaViewModel(
                 } else if (saveResult.isFailure) {
                     _statusBanner.value = "Analysis ready, but could not sync scan to history."
                 }
+
+                if (hasValidOnDeviceEmbedding) {
+                    VirtualAtlasEmbeddingStore.ensureIndexed(appContext)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: OutOfMemoryError) {
+                refundDailyScanQuota(appContext)
                 Log.e(VM_TAG, "Photo analysis ran out of memory", e)
                 _analysisState.value = AnalysisUiState.Error(
                     "Image is too large for available memory. Please try another photo.",
                 )
-            } catch (e: Exception) {
-                Log.e(VM_TAG, "Photo analysis failed", e)
+            } catch (t: Throwable) {
+                refundDailyScanQuota(appContext)
+                Log.e(VM_TAG, "Photo analysis failed", t)
                 _analysisState.value = AnalysisUiState.Error(
-                    e.localizedMessage ?: "AI facial landmark analysis failed. Please try again.",
+                    t.localizedMessage ?: "AI facial landmark analysis failed. Please try again.",
                 )
             }
         }
@@ -839,7 +866,7 @@ class SosiaViewModel(
 
     fun restoreLatestScanIfNeeded(context: Context) {
         val appContext = context.applicationContext
-        VirtualAtlasEmbeddingStore.ensureIndexed(appContext)
+        VirtualAtlasEmbeddingStore.loadCachedOnly(appContext)
         val scansStream = scansState.value
         val ownProfileStream = ownProfileState.value
         val ownProfile = (ownProfileStream as? StreamState.Success)?.data
@@ -853,6 +880,23 @@ class SosiaViewModel(
                     avatarUrl = ownProfile.avatarUrl,
                 )
             }
+            if (_selectedBitmap.value == null && ownProfile?.portraitBase64 != null) {
+                val base64 = ownProfile.portraitBase64
+                val restoredResult = (_analysisState.value as? AnalysisUiState.Success)?.result
+                viewModelScope.launch {
+                    val bmp = withContext(Dispatchers.IO) {
+                        ImageStorageHelper.decodePortraitBase64Bitmap(base64)
+                    }
+                    if (bmp != null && _selectedBitmap.value == null) {
+                        _selectedBitmap.value = bmp
+                        if (_activeFaceMesh3d.value == null && restoredResult != null) {
+                            _activeFaceMesh3d.value = runCatching {
+                                FaceMesh3DBuilder.buildFallbackFromNineLandmarks(restoredResult.landmarkCoords)
+                            }.getOrNull()
+                        }
+                    }
+                }
+            }
             return
         }
 
@@ -862,27 +906,33 @@ class SosiaViewModel(
         if (latestScan != null) {
             if (restoreJob?.isActive == true) return
             restoreJob = viewModelScope.launch {
-                val (localFile, cachedPlayful) = withContext(Dispatchers.IO) {
+                val currentOwnProfile = (ownProfileState.value as? StreamState.Success)?.data ?: ownProfile
+                val (localFile, cachedPlayful, cachedMesh, textureBitmap) = withContext(Dispatchers.IO) {
                     val file = ImageStorageHelper.resolveScanFile(appContext, latestScan.localPhotoPath)
                     val playful = ImageStorageHelper.loadPlayfulProfile(appContext, latestScan.localPhotoPath)
-                    file to playful
+                    val mesh = ImageStorageHelper.loadFaceMesh3D(appContext, latestScan.localPhotoPath)
+                    val bmp = ImageStorageHelper.decodeFileBitmapForTexture(file)
+                        ?: ImageStorageHelper.decodePortraitBase64Bitmap(currentOwnProfile?.portraitBase64)
+                    RestorePayload(file, playful, mesh, bmp)
                 }
                 if (_analysisState.value !is AnalysisUiState.Idle) return@launch
-                val currentOwnProfile = (ownProfileState.value as? StreamState.Success)?.data ?: ownProfile
+                val resolvedOwnProfile = (ownProfileState.value as? StreamState.Success)?.data ?: currentOwnProfile
                 val localUri = localFile?.let { Uri.fromFile(it) }
                 _selectedPhotoUri.value = localUri
                 _restoredPhotoModel.value = localUri
-                    ?: currentOwnProfile?.let {
+                    ?: resolvedOwnProfile?.let {
                         VirtualAtlasCatalog.resolvePortraitModel(
                             portraitBase64 = it.portraitBase64,
                             avatarUrl = it.avatarUrl,
                         )
                     }
                 val restored = latestScan.toAnalysisResult().copy(playfulProfile = cachedPlayful)
+                _selectedBitmap.value = textureBitmap
+                _activeFaceMesh3d.value = cachedMesh
+                    ?: runCatching {
+                        FaceMesh3DBuilder.buildFallbackFromNineLandmarks(restored.landmarkCoords)
+                    }.getOrNull()
                 _analysisState.value = AnalysisUiState.Success(restored)
-                if (restored.faceEmbedding.size != FACE_EMBEDDING_DIM) {
-                    enrichRestoredEmbeddingAsync(appContext, localFile, currentOwnProfile?.portraitBase64)
-                }
             }
             return
         }
@@ -893,72 +943,62 @@ class SosiaViewModel(
                 avatarUrl = ownProfile.avatarUrl,
             )
             val restored = ownProfile.toAnalysisResult()
-            _analysisState.value = AnalysisUiState.Success(restored)
-            if (restored.faceEmbedding.size != FACE_EMBEDDING_DIM) {
-                enrichRestoredEmbeddingAsync(appContext, null, ownProfile.portraitBase64)
-            }
-        }
-    }
-
-    /**
-     * Silently computes the 192-D on-device MobileFaceNet embedding for a returning legacy user
-     * from their already-stored local thumbnail or cloud portraitBase64 without consuming a scan.
-     */
-    private fun enrichRestoredEmbeddingAsync(
-        appContext: Context,
-        localFile: File?,
-        portraitBase64: String?,
-    ) {
-        viewModelScope.launch {
-            val bitmap = withContext(Dispatchers.IO) {
-                runCatching {
-                    when {
-                        localFile != null && localFile.isFile ->
-                            BitmapFactory.decodeFile(localFile.absolutePath)
-                        !portraitBase64.isNullOrBlank() ->
-                            ImageStorageHelper.decodePortraitBase64Bytes(portraitBase64)?.let { bytes ->
-                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            }
-                        else -> null
+            _activeFaceMesh3d.value = runCatching {
+                FaceMesh3DBuilder.buildFallbackFromNineLandmarks(restored.landmarkCoords)
+            }.getOrNull()
+            if (ownProfile.portraitBase64 != null) {
+                val base64 = ownProfile.portraitBase64
+                viewModelScope.launch {
+                    val bmp = withContext(Dispatchers.IO) {
+                        ImageStorageHelper.decodePortraitBase64Bitmap(base64)
                     }
-                }.getOrNull()
-            } ?: return@launch
-
-            val onDevice = try {
-                OnDeviceFaceEngine.analyzeBitmap(appContext, bitmap)
-            } finally {
-                if (!bitmap.isRecycled) bitmap.recycle()
-            }
-            if (onDevice != null && onDevice.faceDetected && onDevice.faceEmbedding.size == FACE_EMBEDDING_DIM) {
-                val current = _analysisState.value
-                if (current is AnalysisUiState.Success && current.result.faceEmbedding.size != FACE_EMBEDDING_DIM) {
-                    _analysisState.value = AnalysisUiState.Success(
-                        current.result.copy(faceEmbedding = onDevice.faceEmbedding),
-                    )
+                    if (bmp != null) _selectedBitmap.value = bmp
                 }
             }
+            _analysisState.value = AnalysisUiState.Success(restored)
         }
     }
+
+    private data class RestorePayload(
+        val file: java.io.File?,
+        val playful: com.example.data.PlayfulPortraitProfile?,
+        val mesh: FaceMesh3DData?,
+        val textureBitmap: Bitmap?,
+    )
 
     fun loadHistoricalScan(context: Context, scan: FaceScan) {
         restoreJob?.cancel()
         val appContext = context.applicationContext
-        val cachedPlayful = ImageStorageHelper.loadPlayfulProfile(appContext, scan.localPhotoPath)
-        val file = ImageStorageHelper.resolveScanFile(appContext, scan.localPhotoPath)
-        val localUri = file?.let { Uri.fromFile(it) }
         val ownProfile = (ownProfileState.value as? StreamState.Success)?.data
-        _selectedPhotoUri.value = localUri
-        _restoredPhotoModel.value = localUri
-            ?: ownProfile?.let {
-                VirtualAtlasCatalog.resolvePortraitModel(
-                    portraitBase64 = it.portraitBase64,
-                    avatarUrl = it.avatarUrl,
-                )
+        val restoredBase = scan.toAnalysisResult()
+        _analysisState.value = AnalysisUiState.Success(restoredBase)
+        restoreJob = viewModelScope.launch {
+            val payload = withContext(Dispatchers.IO) {
+                val file = ImageStorageHelper.resolveScanFile(appContext, scan.localPhotoPath)
+                val playful = ImageStorageHelper.loadPlayfulProfile(appContext, scan.localPhotoPath)
+                val mesh = ImageStorageHelper.loadFaceMesh3D(appContext, scan.localPhotoPath)
+                val bmp = ImageStorageHelper.decodeFileBitmapForTexture(file)
+                    ?: ImageStorageHelper.decodePortraitBase64Bitmap(ownProfile?.portraitBase64)
+                RestorePayload(file, playful, mesh, bmp)
             }
-        _selectedBitmap.value = null
-        _analysisState.value = AnalysisUiState.Success(
-            scan.toAnalysisResult().copy(playfulProfile = cachedPlayful),
-        )
+            val localUri = payload.file?.let { Uri.fromFile(it) }
+            _selectedPhotoUri.value = localUri
+            _restoredPhotoModel.value = localUri
+                ?: ownProfile?.let {
+                    VirtualAtlasCatalog.resolvePortraitModel(
+                        portraitBase64 = it.portraitBase64,
+                        avatarUrl = it.avatarUrl,
+                    )
+                }
+            _selectedBitmap.value = payload.textureBitmap
+            _activeFaceMesh3d.value = payload.mesh
+                ?: runCatching {
+                    FaceMesh3DBuilder.buildFallbackFromNineLandmarks(restoredBase.landmarkCoords)
+                }.getOrNull()
+            _analysisState.value = AnalysisUiState.Success(
+                restoredBase.copy(playfulProfile = payload.playful),
+            )
+        }
     }
 
     fun setComparePhotoA(uri: Uri) {
@@ -1021,10 +1061,32 @@ class SosiaViewModel(
                 } else {
                     null
                 }
+                val volumetric3dScore = if (onDeviceA != null && onDeviceB != null) {
+                    FacialSimilarityCalculator.calibratedVolumetric3dScore(
+                        onDeviceA.volumetric3dVector12,
+                        onDeviceB.volumetric3dVector12,
+                    )
+                } else {
+                    null
+                }
                 val finalResult = if (cloudResult.bothFacesDetected && embeddingScore != null) {
+                    val calibratedPercent = if (volumetric3dScore != null) {
+                        (
+                            (embeddingScore * 100.0 * 0.55) +
+                                (volumetric3dScore * 100.0 * 0.15) +
+                                (cloudResult.similarityPercent * 0.30)
+                            ).roundToInt().coerceIn(8, 99)
+                    } else {
+                        (
+                            (embeddingScore * 100.0 * 0.65) +
+                                (cloudResult.similarityPercent * 0.35)
+                            ).roundToInt().coerceIn(8, 99)
+                    }
+                    cloudResult.copy(similarityPercent = calibratedPercent)
+                } else if (cloudResult.bothFacesDetected && volumetric3dScore != null) {
                     val calibratedPercent = (
-                        (embeddingScore * 100.0 * 0.65) +
-                            (cloudResult.similarityPercent * 0.35)
+                        (volumetric3dScore * 100.0 * 0.30) +
+                            (cloudResult.similarityPercent * 0.70)
                         ).roundToInt().coerceIn(8, 99)
                     cloudResult.copy(similarityPercent = calibratedPercent)
                 } else {

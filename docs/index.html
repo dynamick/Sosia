@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sosia — Trova i tuoi sosia nel mondo con l'AI</title>
-  <meta name="description" content="Analizza i tratti del viso con l'intelligenza artificiale, scopri i tuoi sosia nell'Atlante Globale e chatta con chi ti assomiglia nel mondo.">
+  <title>Sosia — Trova i tuoi sosia nel mondo &amp; Maschera 3D Esportabile</title>
+  <meta name="description" content="Analizza i tratti del viso con l'AI, genera la tua maschera 3D fotorealistica esportabile in .GLB e .OBJ, scopri i tuoi sosia nell'Atlante Globale e chatta con chi ti assomiglia.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,7 +27,8 @@
 
       <nav class="nav-links" aria-label="Navigazione principale">
         <a href="./index.html" class="active" data-i18n="nav_home">App</a>
-        <a href="#features" data-i18n="nav_features">Funzionalità</a>
+        <a href="#export-3d" data-i18n="nav_3d" data-lang-href-it="#export-3d" data-lang-href-en="#export-3d-en">Maschera 3D</a>
+        <a href="#features" data-i18n="nav_features" data-lang-href-it="#features" data-lang-href-en="#features-en">Funzionalità</a>
         <a href="./privacy.html" data-i18n="nav_privacy">Privacy Policy</a>
         <a href="./delete-account.html" data-i18n="nav_delete">Elimina Dati</a>
         <div class="lang-switch" role="group" aria-label="Seleziona lingua">
@@ -44,18 +45,18 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="eyebrow">Android · Analisi Facciale AI</span>
-            <h1>Scopri i tuoi sosia dall’altra parte del mondo.</h1>
+            <span class="eyebrow">Android · Analisi Facciale AI &amp; Maschera 3D</span>
+            <h1>Scopri i tuoi sosia e crea la tua maschera 3D.</h1>
             <p class="hero-subtitle">
-              Sosia mappa la geometria del tuo volto, riconosce tratti distintivi, colore degli occhi e stile dei capelli, e confronta la tua firma facciale con l’Atlante Globale per trovare chi ti assomiglia di più.
+              Sosia mappa 478 punti 3D del tuo volto, genera una maschera 3D fotorealistica esportabile nei formati standard <strong>.GLB</strong> e <strong>.OBJ</strong> e confronta la tua firma facciale nell’Atlante Globale per trovare chi ti assomiglia di più.
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#download">Disponibile su Google Play</a>
-              <a class="btn btn-secondary" href="./privacy.html">Leggi la Privacy Policy</a>
+              <a class="btn btn-secondary" href="#export-3d">Scopri l’Export 3D</a>
             </div>
             <div class="hero-trust">
+              <span>✓ Export 3D .GLB e .OBJ</span>
               <span>✓ Profilo pubblico opzionale</span>
-              <span>✓ Chat 1-a-1 con moderazione</span>
               <span>✓ Eliminazione dati in-app</span>
             </div>
           </div>
@@ -89,12 +90,12 @@
                   <div class="metric-value">92% · Alta</div>
                 </div>
                 <div class="metric-pill">
-                  <div class="metric-label">Punti Mappati</div>
-                  <div class="metric-value">9 Landmarks</div>
+                  <div class="metric-label">Mesh Facciale</div>
+                  <div class="metric-value">478 Punti 3D</div>
                 </div>
                 <div class="metric-pill">
-                  <div class="metric-label">Tratti Chiave</div>
-                  <div class="metric-value">Occhi · Capelli</div>
+                  <div class="metric-label">Export 3D</div>
+                  <div class="metric-value">.GLB · .OBJ</div>
                 </div>
                 <div class="metric-pill">
                   <div class="metric-label">Atlante Globale</div>
@@ -106,22 +107,71 @@
         </div>
       </section>
 
+      <section id="export-3d" class="section">
+        <div class="container">
+          <div class="export-panel">
+            <div>
+              <span class="eyebrow">Nuova Funzione · Modello 3D Portabile</span>
+              <h2>Maschera 3D fotorealistica, pronta per i tuoi software 3D.</h2>
+              <p class="export-lead">
+                Ogni scansione costruisce direttamente sul telefono una maschera 3D interattiva da 478 punti con texture fotografica reale del tuo volto. Puoi ruotarla in 3D, passare alla vista wireframe e scaricarla o condividerla subito nei formati standard dell’industria.
+              </p>
+              <div class="compat-chips" aria-label="Software compatibili">
+                <span class="compat-chip">Blender</span>
+                <span class="compat-chip">Unity</span>
+                <span class="compat-chip">Unreal Engine</span>
+                <span class="compat-chip">Cinema 4D</span>
+                <span class="compat-chip">Three.js</span>
+                <span class="compat-chip">Visualizzatori 3D / CAD</span>
+              </div>
+              <div class="export-meta">
+                <span>✓ Salva sul dispositivo o condividi</span>
+                <span>✓ Elaborazione 100% locale</span>
+                <span>✓ Nessun permesso archiviazione richiesto</span>
+              </div>
+            </div>
+
+            <div class="format-stack">
+              <article class="format-card recommended">
+                <div class="format-head">
+                  <span class="format-ext">.GLB · glTF 2.0 Binary</span>
+                  <span class="format-tag">Consigliato</span>
+                </div>
+                <p>
+                  File unico pronto all’uso che include geometria 3D, normali e <strong>texture fotorealistica JPEG integrata</strong>. Ideale per Blender, Unity, Unreal Engine, web 3D e visualizzatori nativi.
+                </p>
+              </article>
+
+              <article class="format-card">
+                <div class="format-head">
+                  <span class="format-ext">.OBJ · Wavefront Standard</span>
+                  <span class="format-tag secondary">Universale</span>
+                </div>
+                <p>
+                  Mesh poligonale universale con coordinate UV e normali dei vertici, perfetta per software di modellazione classica, scultura digitale, CAD e pipeline di stampa 3D.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="features" class="section">
         <div class="container">
           <div class="section-header">
             <h2>Tutto ciò che puoi esplorare con Sosia</h2>
-            <p>Un’esperienza veloce e curata pensata per l’intrattenimento, la scoperta e il pieno controllo della tua privacy.</p>
+            <p>Un’esperienza veloce e curata pensata per l’intrattenimento, la creatività 3D, la scoperta e il pieno controllo della tua privacy.</p>
           </div>
           <div class="cards-grid">
             <article class="card">
               <div class="card-icon">AI</div>
-              <h3>Firma Geometrica del Volto</h3>
-              <p>Scatta un selfie o scegli un ritratto dalla galleria: l’AI rileva 9 punti di riferimento, proporzioni facciali, forma del viso, colore degli occhi e stile dei capelli.</p>
+              <h3>Firma Geometrica a 478 Punti</h3>
+              <p>Scatta un selfie o scegli un ritratto dalla galleria: l’AI rileva 478 landmark 3D, proporzioni facciali, forma del viso, colore degli occhi e stile dei capelli.</p>
             </article>
             <article class="card">
-              <div class="card-icon">★</div>
-              <h3>Ritratto Ludico &amp; Professione</h3>
-              <p>Scopri un profilo creativo e leggero ispirato all’espressività del tuo volto, inclusa una stima giocosa del tuo ambito lavorativo.</p>
+              <div class="card-icon">3D</div>
+              <h3>Maschera 3D &amp; Export .GLB / .OBJ</h3>
+              <p>Esplora il tuo volto in 3D con texture fotorealistica o reticolo wireframe, poi salva sul dispositivo o condividi il file nei formati standard <strong>.GLB</strong> e <strong>.OBJ</strong>.</p>
             </article>
             <article class="card">
               <div class="card-icon">◎</div>
@@ -139,9 +189,9 @@
               <p>Decidi tu se comparire nell’Atlante Globale o restare privato. Puoi nascondere il profilo, eliminare singole scansioni o rimuovere l’intero account con un tocco.</p>
             </article>
             <article class="card">
-              <div class="card-icon">⇄</div>
-              <h3>Sincronizzazione Sicura</h3>
-              <p>Accesso rapido con Google Sign-In, cronologia delle scansioni sempre ritrovabile e preferenze pubblicitarie gestibili in qualsiasi momento (GDPR/UMP).</p>
+              <div class="card-icon">★</div>
+              <h3>Ritratto Ludico &amp; Sync Sicuro</h3>
+              <p>Accesso rapido con Google Sign-In, profilo creativo con stima giocosa della professione, cronologia sempre disponibile e gestione consenso annunci GDPR/UMP.</p>
             </article>
           </div>
         </div>
@@ -159,9 +209,9 @@
               <p>Usa la fotocamera o il selettore foto protetto di Android (nessun accesso esteso alla memoria del dispositivo).</p>
             </div>
             <div class="card">
-              <span class="step-number">02 · ANALISI</span>
-              <h3>Genera la tua firma facciale</h3>
-              <p>L’intelligenza artificiale calcola la geometria del volto e mostra il reticolo dei punti chiave direttamente sulla foto.</p>
+              <span class="step-number">02 · ANALISI 3D</span>
+              <h3>Genera firma facciale e maschera 3D</h3>
+              <p>L’intelligenza artificiale ricostruisce la geometria a 478 punti del volto e crea la maschera 3D fotorealistica pronta da esportare in .GLB o .OBJ.</p>
             </div>
             <div class="card">
               <span class="step-number">03 · SCOPERTA</span>
@@ -195,18 +245,18 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="eyebrow">Android · AI Facial Analysis</span>
-            <h1>Discover your lookalikes across the globe.</h1>
+            <span class="eyebrow">Android · AI Facial Analysis &amp; 3D Mask</span>
+            <h1>Discover your lookalikes and export your 3D face mask.</h1>
             <p class="hero-subtitle">
-              Sosia maps your facial geometry, identifies distinctive landmarks, eye color, and hairstyle, and compares your facial signature against the Global Atlas to find your closest matches worldwide.
+              Sosia maps 478 3D facial landmarks, generates a photorealistic 3D mask exportable in standard <strong>.GLB</strong> and <strong>.OBJ</strong> formats, and compares your facial signature against the Global Atlas to find your closest matches worldwide.
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#download-en">Available on Google Play</a>
-              <a class="btn btn-secondary" href="./privacy.html">Read Privacy Policy</a>
+              <a class="btn btn-secondary" href="#export-3d-en">Explore 3D Export</a>
             </div>
             <div class="hero-trust">
+              <span>✓ .GLB &amp; .OBJ 3D export</span>
               <span>✓ Opt-in public profile</span>
-              <span>✓ 1-to-1 chat with moderation</span>
               <span>✓ In-app account deletion</span>
             </div>
           </div>
@@ -240,12 +290,12 @@
                   <div class="metric-value">92% · High</div>
                 </div>
                 <div class="metric-pill">
-                  <div class="metric-label">Mapped Nodes</div>
-                  <div class="metric-value">9 Landmarks</div>
+                  <div class="metric-label">Face Mesh</div>
+                  <div class="metric-value">478 3D Nodes</div>
                 </div>
                 <div class="metric-pill">
-                  <div class="metric-label">Key Traits</div>
-                  <div class="metric-value">Eyes · Hair</div>
+                  <div class="metric-label">3D Export</div>
+                  <div class="metric-value">.GLB · .OBJ</div>
                 </div>
                 <div class="metric-pill">
                   <div class="metric-label">Global Atlas</div>
@@ -257,22 +307,71 @@
         </div>
       </section>
 
-      <section class="section">
+      <section id="export-3d-en" class="section">
+        <div class="container">
+          <div class="export-panel">
+            <div>
+              <span class="eyebrow">New Feature · Portable 3D Asset</span>
+              <h2>Photorealistic 3D mask, ready for standard 3D software.</h2>
+              <p class="export-lead">
+                Every scan builds an interactive 478-point 3D face mask textured directly from your portrait on-device. Orbit it in photorealistic or wireframe view, then save or share it in industry-standard 3D interchange formats.
+              </p>
+              <div class="compat-chips" aria-label="Compatible 3D software">
+                <span class="compat-chip">Blender</span>
+                <span class="compat-chip">Unity</span>
+                <span class="compat-chip">Unreal Engine</span>
+                <span class="compat-chip">Cinema 4D</span>
+                <span class="compat-chip">Three.js</span>
+                <span class="compat-chip">3D Viewers / CAD</span>
+              </div>
+              <div class="export-meta">
+                <span>✓ Save to device or share directly</span>
+                <span>✓ 100% on-device generation</span>
+                <span>✓ Zero storage permissions required</span>
+              </div>
+            </div>
+
+            <div class="format-stack">
+              <article class="format-card recommended">
+                <div class="format-head">
+                  <span class="format-ext">.GLB · glTF 2.0 Binary</span>
+                  <span class="format-tag">Recommended</span>
+                </div>
+                <p>
+                  All-in-one file containing 3D geometry, normals, and the <strong>embedded photorealistic JPEG texture</strong>. Ready to import into Blender, Unity, Unreal Engine, Three.js, and native 3D viewers.
+                </p>
+              </article>
+
+              <article class="format-card">
+                <div class="format-head">
+                  <span class="format-ext">.OBJ · Wavefront Standard</span>
+                  <span class="format-tag secondary">Universal</span>
+                </div>
+                <p>
+                  Universal polygonal mesh with UV coordinates and vertex normals, ideal for classic 3D modeling, digital sculpting, CAD tools, and 3D printing workflows.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features-en" class="section">
         <div class="container">
           <div class="section-header">
             <h2>Everything you can explore with Sosia</h2>
-            <p>Designed for playful discovery, clean visual analysis, and transparent privacy controls.</p>
+            <p>Designed for playful discovery, portable 3D creativity, clean visual analysis, and transparent privacy controls.</p>
           </div>
           <div class="cards-grid">
             <article class="card">
               <div class="card-icon">AI</div>
-              <h3>Facial Geometry Signature</h3>
-              <p>Take a selfie or pick a portrait from Android Photo Picker. AI detects 9 landmarks, facial proportions, face shape, eye color, and hairstyle.</p>
+              <h3>478-Point Facial Signature</h3>
+              <p>Take a selfie or pick a portrait from Android Photo Picker. AI detects 478 3D landmarks, facial proportions, face shape, eye color, and hairstyle.</p>
             </article>
             <article class="card">
-              <div class="card-icon">★</div>
-              <h3>Playful Profile &amp; Career Guess</h3>
-              <p>Explore a light-hearted portrait summary inspired by your visual style, including a playful career field guess.</p>
+              <div class="card-icon">3D</div>
+              <h3>3D Mask &amp; .GLB / .OBJ Export</h3>
+              <p>Inspect your interactive textured 3D face mask right after scanning, then download or share it in standard <strong>.GLB</strong> and <strong>.OBJ</strong> formats.</p>
             </article>
             <article class="card">
               <div class="card-icon">◎</div>
@@ -290,9 +389,9 @@
               <p>Choose whether to appear in the Global Atlas or stay private. Hide your profile, delete scans, or remove your entire account anytime.</p>
             </article>
             <article class="card">
-              <div class="card-icon">⇄</div>
-              <h3>Secure Sync &amp; Consent</h3>
-              <p>Fast Google Sign-In, persisted scan history, and GDPR/UMP advertising consent controls accessible from your profile.</p>
+              <div class="card-icon">★</div>
+              <h3>Playful Profile &amp; Secure Sync</h3>
+              <p>Fast Google Sign-In, playful career field guess, persisted scan history, and GDPR/UMP advertising consent controls accessible from your profile.</p>
             </article>
           </div>
         </div>
@@ -332,8 +431,8 @@
   <script>
     (function () {
       const i18n = {
-        it: { nav_home: 'App', nav_features: 'Funzionalità', nav_privacy: 'Privacy Policy', nav_delete: 'Elimina Dati' },
-        en: { nav_home: 'App', nav_features: 'Features', nav_privacy: 'Privacy Policy', nav_delete: 'Delete Data' }
+        it: { nav_home: 'App', nav_3d: 'Maschera 3D', nav_features: 'Funzionalità', nav_privacy: 'Privacy Policy', nav_delete: 'Elimina Dati' },
+        en: { nav_home: 'App', nav_3d: '3D Mask', nav_features: 'Features', nav_privacy: 'Privacy Policy', nav_delete: 'Delete Data' }
       };
       function setLang(lang) {
         const chosen = lang === 'en' ? 'en' : 'it';
@@ -347,6 +446,10 @@
         document.querySelectorAll('[data-i18n]').forEach(el => {
           const key = el.getAttribute('data-i18n');
           if (i18n[chosen][key]) el.textContent = i18n[chosen][key];
+        });
+        document.querySelectorAll('[data-lang-href-it]').forEach(el => {
+          const targetHref = el.getAttribute('data-lang-href-' + chosen);
+          if (targetHref) el.setAttribute('href', targetHref);
         });
         try { localStorage.setItem('sosia_site_lang', chosen); } catch (e) {}
       }

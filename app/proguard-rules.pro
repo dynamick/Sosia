@@ -46,11 +46,10 @@
     public <init>(android.content.Context);
 }
 
-# MediaPipe Tasks Vision & LiteRT JNI bindings
--keep class com.google.mediapipe.** { *; }
--keep class com.google.ai.edge.litert.** { *; }
--dontwarn com.google.mediapipe.**
--dontwarn com.google.ai.edge.litert.**
--dontwarn com.google.flogger.**
+# LiteRT (TensorFlow Lite Interpreter) JNI bindings
+-keep class org.tensorflow.lite.** { *; }
+-dontwarn org.tensorflow.lite.**
+
+
 
 

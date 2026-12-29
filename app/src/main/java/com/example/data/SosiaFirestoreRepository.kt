@@ -5,6 +5,7 @@ import com.example.R
 import com.example.firebase.OperationType
 import com.example.firebase.handleFirestoreError
 import com.example.ml.FACE_EMBEDDING_DIM
+import com.example.ml.VOLUMETRIC_3D_DIM
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -173,6 +174,9 @@ class SosiaFirestoreRepository(
                 .ifEmpty { listOf("Balanced proportions") }
             val sanitizedVector = analysis.featureVector.map { it.coerceIn(0.0, 1.0) }
             val sanitizedCoords = analysis.landmarkCoords.map { it.coerceIn(0.0, 1.0) }
+            val sanitizedVolumetric3d = analysis.volumetric3dVector
+                .takeIf { it.size == VOLUMETRIC_3D_DIM && it.all(Double::isFinite) }
+                ?.map { it.coerceIn(0.0, 1.0) }
             val sanitizedEmbedding = analysis.faceEmbedding
                 .takeIf { it.size == FACE_EMBEDDING_DIM && it.all(Double::isFinite) }
                 ?.map { it.coerceIn(-1.0, 1.0) }
@@ -206,6 +210,7 @@ class SosiaFirestoreRepository(
                 "distinctiveTraits" to sanitizedTraits,
                 "featureVector" to sanitizedVector,
                 "landmarkCoords" to sanitizedCoords,
+                "volumetric3dVector" to sanitizedVolumetric3d,
                 "faceEmbedding" to sanitizedEmbedding,
                 "avatarUrl" to cleanAvatar,
                 "portraitBase64" to cleanPortrait,
@@ -292,6 +297,10 @@ class SosiaFirestoreRepository(
                 .take(8)
                 .ifEmpty { listOf("Balanced proportions") }
 
+            val sanitizedVolumetric3d = analysis.volumetric3dVector
+                .takeIf { it.size == VOLUMETRIC_3D_DIM && it.all(Double::isFinite) }
+                ?.map { it.coerceIn(0.0, 1.0) }
+
             val sanitizedEmbedding = analysis.faceEmbedding
                 .takeIf { it.size == FACE_EMBEDDING_DIM && it.all(Double::isFinite) }
                 ?.map { it.coerceIn(-1.0, 1.0) }
@@ -312,6 +321,7 @@ class SosiaFirestoreRepository(
                 "distinctiveTraits" to sanitizedTraits,
                 "featureVector" to analysis.featureVector.map { it.coerceIn(0.0, 1.0) },
                 "landmarkCoords" to analysis.landmarkCoords.map { it.coerceIn(0.0, 1.0) },
+                "volumetric3dVector" to sanitizedVolumetric3d,
                 "faceEmbedding" to sanitizedEmbedding,
                 "topMatchScore" to topMatchScore.coerceIn(0, 100).toLong(),
                 "topMatchName" to topMatchName?.trim()?.take(80)?.takeIf { it.isNotEmpty() },

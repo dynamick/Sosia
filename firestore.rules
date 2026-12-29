@@ -74,6 +74,16 @@ service cloud.firestore {
              data.landmarkCoords[0] is number &&
              data.landmarkCoords[0] >= 0.0 &&
              data.landmarkCoords[0] <= 1.0 &&
+             (!('volumetric3dVector' in data) || (
+               data.volumetric3dVector is list &&
+               data.volumetric3dVector.size() == 12 &&
+               data.volumetric3dVector[0] is number &&
+               data.volumetric3dVector[0] >= 0.0 &&
+               data.volumetric3dVector[0] <= 1.0 &&
+               data.volumetric3dVector[11] is number &&
+               data.volumetric3dVector[11] >= 0.0 &&
+               data.volumetric3dVector[11] <= 1.0
+             )) &&
              (!('faceEmbedding' in data) || (
                data.faceEmbedding is list &&
                data.faceEmbedding.size() == 192 &&
@@ -299,7 +309,7 @@ service cloud.firestore {
                          'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                          'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                          'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                         'landmarkCoords', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
+                         'landmarkCoords', 'volumetric3dVector', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
                          'loyaltyTier', 'loyaltyStreakDays', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().createdAt is timestamp &&
@@ -322,7 +332,7 @@ service cloud.firestore {
                          'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                          'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                          'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                         'landmarkCoords', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
+                         'landmarkCoords', 'volumetric3dVector', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
                          'loyaltyTier', 'loyaltyStreakDays', 'createdAt', 'updatedAt'
                        ]) &&
                        (
@@ -334,7 +344,7 @@ service cloud.firestore {
                            'visibility', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                            'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                            'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                           'landmarkCoords', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
+                           'landmarkCoords', 'volumetric3dVector', 'faceEmbedding', 'avatarUrl', 'portraitBase64',
                            'loyaltyTier', 'loyaltyStreakDays', 'updatedAt'
                          ]) ||
                          // Action 3: Sync public loyalty badge & streak days after daily check-in
@@ -373,7 +383,7 @@ service cloud.firestore {
                          'userId', 'archetypeTitle', 'landmarkSummary', 'faceShape',
                          'eyeShape', 'noseProfile', 'jawlineType', 'eyeColor', 'hairColor',
                          'hairStyle', 'hairLength', 'gender', 'distinctiveTraits', 'featureVector',
-                         'landmarkCoords', 'faceEmbedding', 'topMatchScore', 'topMatchName', 'localPhotoPath',
+                         'landmarkCoords', 'volumetric3dVector', 'faceEmbedding', 'topMatchScore', 'topMatchName', 'localPhotoPath',
                          'createdAt'
                        ]) &&
                        incoming().createdAt is timestamp &&

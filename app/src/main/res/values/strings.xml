@@ -348,4 +348,28 @@
     <string name="loyalty_notif_title">Your Sosia of the Day is waiting</string>
     <string name="loyalty_notif_body_streak">Keep your %1$d-day streak alive and check today\'s featured lookalike!</string>
     <string name="loyalty_notif_body_default">Check in today to start your streak and discover your Sosia of the Day!</string>
+
+    <string name="face3d_eyebrow">3D VOLUMETRIC MASK</string>
+    <string name="face3d_title">Your Photorealistic 3D Face</string>
+    <string name="face3d_subtitle">Reconstructed directly on your device from your facial landmarks and portrait texture.</string>
+    <string name="face3d_badge_468">468 3D POINTS</string>
+    <string name="face3d_badge_relief">3D RELIEF</string>
+    <string name="face3d_drag_hint">Drag to rotate in 3D</string>
+    <string name="face3d_wireframe_on">Mesh On</string>
+    <string name="face3d_wireframe_off">3D Mesh</string>
+    <string name="face3d_orbit_on">Pause</string>
+    <string name="face3d_orbit_off">Auto</string>
+    <string name="face3d_reset_view">Center</string>
+    <string name="face3d_export_cta">Download / Export 3D (.GLB / .OBJ)</string>
+    <string name="face3d_export_dialog_title">Export 3D Face Mask</string>
+    <string name="face3d_export_dialog_subtitle">Choose a standard 3D format to open in Blender, Unity, Unreal, Cinema 4D, or 3D viewers.</string>
+    <string name="face3d_export_glb_title">glTF 2.0 Binary (.GLB) · Recommended</string>
+    <string name="face3d_export_glb_desc">Single file with 3D mesh, normals, UVs, and embedded photorealistic photo texture.</string>
+    <string name="face3d_export_obj_title">Wavefront (.OBJ)</string>
+    <string name="face3d_export_obj_desc">Universal ASCII 3D geometry with vertices, UVs, and normals for any 3D or CAD tool.</string>
+    <string name="face3d_export_save_device">Save to Device</string>
+    <string name="face3d_export_share_file">Share File</string>
+    <string name="face3d_export_working">Preparing 3D file…</string>
+    <string name="face3d_export_saved">3D face mask saved as .%1$s file.</string>
+    <string name="face3d_export_failed">Could not export the 3D mask right now. Please try again.</string>
 </resources>

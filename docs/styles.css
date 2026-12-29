@@ -419,6 +419,116 @@ h1, h2, h3 {
   max-width: 580px;
 }
 
+/* 3D Export Spotlight */
+.export-panel {
+  background: linear-gradient(155deg, rgba(25, 33, 49, 0.96) 0%, rgba(16, 22, 34, 0.98) 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: 28px;
+  padding: 36px;
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.export-panel h2 {
+  font-size: clamp(1.75rem, 3vw, 2.3rem);
+  margin-bottom: 12px;
+}
+
+.export-panel .export-lead {
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  margin-bottom: 20px;
+}
+
+.compat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.compat-chip {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(12, 16, 24, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.format-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.format-card {
+  background: rgba(12, 16, 24, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.format-card.recommended {
+  border-color: var(--border-strong);
+  background: linear-gradient(135deg, rgba(44, 224, 200, 0.08), rgba(12, 16, 24, 0.82));
+}
+
+.format-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.format-ext {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.format-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+}
+
+.format-tag.secondary {
+  color: var(--secondary);
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.format-card p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.export-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 18px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
 /* Legal / Documentation Pages */
 .legal-hero {
   padding: 52px 0 28px;
@@ -528,7 +638,8 @@ h1, h2, h3 {
 @media (max-width: 900px) {
   .hero-grid,
   .cards-grid,
-  .steps-grid {
+  .steps-grid,
+  .export-panel {
     grid-template-columns: 1fr;
   }
 
@@ -536,7 +647,8 @@ h1, h2, h3 {
     padding: 44px 0 36px;
   }
 
-  .cta-panel {
+  .cta-panel,
+  .export-panel {
     padding: 26px;
   }
 

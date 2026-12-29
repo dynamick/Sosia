@@ -91,6 +91,10 @@
           "type": "array",
           "description": "18 normalized [x, y] values in [0.0, 1.0] representing 9 facial landmarks."
         },
+        "volumetric3dVector": {
+          "type": "array",
+          "description": "Optional 12 pose- and expression-invariant rigid 3D volumetric facial ratios in [0.0, 1.0] extracted on-device from the 478-point 3D mesh."
+        },
         "faceEmbedding": {
           "type": "array",
           "description": "Optional 192-dimensional L2-normalized on-device MobileFaceNet embedding vector in [-1.0, 1.0] for high-precision lookalike similarity."
@@ -209,6 +213,10 @@
         "landmarkCoords": {
           "type": "array",
           "description": "18 normalized [x, y] values in [0.0, 1.0] representing 9 facial landmarks."
+        },
+        "volumetric3dVector": {
+          "type": "array",
+          "description": "Optional 12 pose- and expression-invariant rigid 3D volumetric facial ratios in [0.0, 1.0] extracted on-device from the 478-point 3D mesh."
         },
         "faceEmbedding": {
           "type": "array",

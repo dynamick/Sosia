@@ -840,5 +840,56 @@ test("Optional 192-D faceEmbedding is accepted when valid, optional for legacy p
   );
 });
 
+test("Optional 12-D volumetric3dVector is accepted when valid on profiles/scans and rejected when malformed", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const validVolumetric3d = [
+    0.58, 0.49, 0.52, 0.44, 0.61, 0.39,
+    0.55, 0.63, 0.47, 0.51, 0.68, 0.46,
+  ];
+
+  const profileRef = aliceDb.collection("sosia_profiles").doc(ALICE_UID);
+  await assertSucceeds(
+    profileRef.set({
+      ...validProfilePayload(ALICE_UID, "public"),
+      volumetric3dVector: validVolumetric3d,
+    })
+  );
+
+  // Updating profile with refreshed 12-D rigid 3D volumetric ratios succeeds
+  await assertSucceeds(
+    profileRef.update({
+      volumetric3dVector: validVolumetric3d.map((v) => Number(Math.min(0.95, v + 0.03).toFixed(4))),
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Private scan with valid 12-D rigid 3D volumetric ratios succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("scans").doc("scan_vol3d_1").set({
+      ...validScanPayload(ALICE_UID),
+      volumetric3dVector: validVolumetric3d,
+    })
+  );
+
+  // Wrong length (e.g. 10 instead of 12) must fail
+  await assertFails(
+    profileRef.update({
+      volumetric3dVector: validVolumetric3d.slice(0, 10),
+      updatedAt: new Date(Date.now() - 250),
+    })
+  );
+
+  // Out-of-range values (< 0 or > 1) must fail
+  const badVol = [...validVolumetric3d];
+  badVol[11] = 1.25;
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("scans").doc("scan_vol3d_bad").set({
+      ...validScanPayload(ALICE_UID),
+      volumetric3dVector: badVol,
+    })
+  );
+});
+
+
 
 

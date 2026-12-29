@@ -223,6 +223,72 @@ object ImageStorageHelper {
         }
     }
 
+    fun saveFaceMesh3D(
+        context: Context,
+        scanFilename: String?,
+        mesh: com.example.ml.FaceMesh3DData?,
+    ) {
+        if (scanFilename.isNullOrBlank() || mesh == null) return
+        try {
+            val scansDir = File(context.filesDir, "scans").apply { mkdirs() }
+            val meshFile = File(scansDir, "${scanFilename.removeSuffix(".jpg")}.mesh3d")
+            meshFile.writeBytes(mesh.toByteArray())
+        } catch (_: Throwable) {
+            // Non-fatal local cache write failure
+        }
+    }
+
+    fun loadFaceMesh3D(
+        context: Context,
+        scanFilename: String?,
+    ): com.example.ml.FaceMesh3DData? {
+        if (scanFilename.isNullOrBlank()) return null
+        return try {
+            val meshFile = File(File(context.filesDir, "scans"), "${scanFilename.removeSuffix(".jpg")}.mesh3d")
+            if (!meshFile.exists()) return null
+            com.example.ml.FaceMesh3DData.fromByteArray(meshFile.readBytes())
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun decodeFileBitmapForTexture(file: File?, maxDim: Int = MAX_THUMBNAIL_DIMENSION): Bitmap? {
+        if (file == null || !file.exists()) return null
+        return try {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val decoded = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+            val scale = maxDim.toFloat() / max(decoded.width, decoded.height).toFloat()
+            if (scale < 1f) {
+                val scaled = Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).toInt().coerceAtLeast(1),
+                    (decoded.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+                if (scaled !== decoded) decoded.recycle()
+                scaled
+            } else {
+                decoded
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun decodePortraitBase64Bitmap(base64: String?): Bitmap? {
+        val bytes = decodePortraitBase64Bytes(base64) ?: return null
+        return try {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     private fun applyExifOrientation(context: Context, uri: Uri, bitmap: Bitmap): Bitmap {
         val orientation = try {
             context.contentResolver.openInputStream(uri)?.use { stream ->
