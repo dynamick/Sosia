@@ -434,6 +434,7 @@ fun ScanScreen(
                             FaceMask3DCard(
                                 mesh = mesh3d,
                                 textureBitmap = textureBmp,
+                                archetypeTitle = state.result.archetypeTitle,
                                 onExportNotice = viewModel::showTransientBanner,
                             )
                         }

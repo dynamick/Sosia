@@ -21,6 +21,7 @@ enum class Face3DExportFormat(
     val extension: String,
     val mimeType: String,
 ) {
+    STL(extension = "stl", mimeType = "application/octet-stream"),
     GLB(extension = "glb", mimeType = "model/gltf-binary"),
     OBJ(extension = "obj", mimeType = "text/plain"),
 }
@@ -47,9 +48,17 @@ object FaceMesh3DExporter {
     private const val TARGET_ARRAY_BUFFER = 34962
     private const val TARGET_ELEMENT_ARRAY_BUFFER = 34963
 
-    fun suggestedFileName(format: Face3DExportFormat): String {
+    fun suggestedFileName(
+        format: Face3DExportFormat,
+        printPreset: Face3DPrintPreset = Face3DPrintPreset.RELIEF_MEDALLION,
+        printSize: Face3DPrintSize = Face3DPrintSize.STANDARD,
+    ): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        return "sosia_face_3d_$stamp.${format.extension}"
+        return if (format == Face3DExportFormat.STL) {
+            "sosia_3dprint_${printPreset.id}_${printSize.id}_$stamp.stl"
+        } else {
+            "sosia_face_3d_$stamp.${format.extension}"
+        }
     }
 
     /**
@@ -59,6 +68,7 @@ object FaceMesh3DExporter {
     fun encodeGlb(
         mesh: FaceMesh3DData,
         textureBitmap: Bitmap?,
+        material: Face3DMaterial = Face3DMaterial.PHOTO,
     ): ByteArray {
         val vCount = mesh.vertexCount
         val idxCount = mesh.triangles.size
@@ -115,10 +125,11 @@ object FaceMesh3DExporter {
             t += 3
         }
 
-        // 5. Optionally encode portrait texture as embedded JPEG (safely handling hardware/recycled bitmaps)
-        val jpegBytes: ByteArray? = textureBitmap
-            ?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
-            ?.let { bmp ->
+        // 5. Optionally encode portrait texture as embedded JPEG (for Photo material only)
+        val jpegBytes: ByteArray? = if (material.usesPortraitTexture) {
+            textureBitmap
+                ?.takeIf { !it.isRecycled && it.width > 0 && it.height > 0 }
+                ?.let { bmp ->
                 runCatching {
                     val isHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                         bmp.config == Bitmap.Config.HARDWARE
@@ -146,6 +157,9 @@ object FaceMesh3DExporter {
                     }
                 }.getOrNull()
             }
+        } else {
+            null
+        }
 
         // Pack binary buffer with strict 4-byte alignment per bufferView
         val binStream = ByteArrayOutputStream(
@@ -243,19 +257,49 @@ object FaceMesh3DExporter {
             )
         }
 
-        val pbr = JSONObject()
-            .put("metallicFactor", 0.0)
-            .put("roughnessFactor", 0.72)
-        if (imgOffsetLen != null) {
-            pbr.put("baseColorTexture", JSONObject().put("index", 0))
-        } else {
-            pbr.put("baseColorFactor", JSONArray().put(0.88).put(0.76).put(0.68).put(1.0))
+        val pbr = when (material) {
+            Face3DMaterial.PHOTO -> JSONObject()
+                .put("metallicFactor", 0.0)
+                .put("roughnessFactor", 0.72)
+                .apply {
+                    if (imgOffsetLen != null) {
+                        put("baseColorTexture", JSONObject().put("index", 0))
+                    } else {
+                        put("baseColorFactor", JSONArray().put(0.88).put(0.76).put(0.68).put(1.0))
+                    }
+                }
+
+            Face3DMaterial.MARBLE -> JSONObject()
+                .put("metallicFactor", 0.05)
+                .put("roughnessFactor", 0.32)
+                .put("baseColorFactor", JSONArray().put(0.95).put(0.94).put(0.92).put(1.0))
+
+            Face3DMaterial.GOLD -> JSONObject()
+                .put("metallicFactor", 0.92)
+                .put("roughnessFactor", 0.24)
+                .put("baseColorFactor", JSONArray().put(0.92).put(0.72).put(0.24).put(1.0))
+
+            Face3DMaterial.HOLOGRAM -> JSONObject()
+                .put("metallicFactor", 0.35)
+                .put("roughnessFactor", 0.18)
+                .put("baseColorFactor", JSONArray().put(0.17).put(0.88).put(0.78).put(0.88))
+
+            Face3DMaterial.CLAY -> JSONObject()
+                .put("metallicFactor", 0.0)
+                .put("roughnessFactor", 0.86)
+                .put("baseColorFactor", JSONArray().put(0.79).put(0.49).put(0.37).put(1.0))
         }
 
-        val material = JSONObject()
-            .put("name", "SosiaFaceMaterial")
+        val gltfMaterial = JSONObject()
+            .put("name", "SosiaFace_${material.id}")
             .put("doubleSided", true)
             .put("pbrMetallicRoughness", pbr)
+            .apply {
+                if (material == Face3DMaterial.HOLOGRAM) {
+                    put("alphaMode", "BLEND")
+                    put("emissiveFactor", JSONArray().put(0.08).put(0.45).put(0.42))
+                }
+            }
 
         val primitive = JSONObject()
             .put(
@@ -287,7 +331,7 @@ object FaceMesh3DExporter {
                         .put("primitives", JSONArray().put(primitive)),
                 ),
             )
-            .put("materials", JSONArray().put(material))
+            .put("materials", JSONArray().put(gltfMaterial))
             .put("accessors", accessors)
             .put("bufferViews", bufferViews)
             .put("buffers", JSONArray().put(JSONObject().put("byteLength", binChunkData.size)))
@@ -408,8 +452,12 @@ object FaceMesh3DExporter {
         mesh: FaceMesh3DData,
         textureBitmap: Bitmap?,
         format: Face3DExportFormat,
+        material: Face3DMaterial = Face3DMaterial.PHOTO,
+        printPreset: Face3DPrintPreset = Face3DPrintPreset.RELIEF_MEDALLION,
+        printSize: Face3DPrintSize = Face3DPrintSize.STANDARD,
     ): ByteArray = when (format) {
-        Face3DExportFormat.GLB -> encodeGlb(mesh, textureBitmap)
+        Face3DExportFormat.STL -> FaceMesh3DPrintExporter.encodeBinaryStl(mesh, printPreset, printSize)
+        Face3DExportFormat.GLB -> encodeGlb(mesh, textureBitmap, material)
         Face3DExportFormat.OBJ -> encodeObj(mesh)
     }
 

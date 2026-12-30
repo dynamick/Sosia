@@ -819,6 +819,112 @@ h1, h2, h3 {
   color: var(--text-muted);
 }
 
+/* 3D Studio Feature Trio (Materials/Video, Symmetry Lab, 3D Print) */
+.studio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.studio-card {
+  background: linear-gradient(165deg, rgba(25, 33, 49, 0.94) 0%, rgba(15, 21, 33, 0.98) 100%);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.studio-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+.studio-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.studio-kicker {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.studio-pill {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+}
+
+.studio-card h3 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.studio-card p {
+  color: var(--text-muted);
+  font-size: 0.91rem;
+  line-height: 1.58;
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.swatch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(12, 16, 24, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.swatch-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.swatch-dot.photo { background: linear-gradient(135deg, #f3c4a2, #d88d67); }
+.swatch-dot.marble { background: linear-gradient(135deg, #ffffff, #d9dce4); }
+.swatch-dot.gold { background: linear-gradient(135deg, #ffe27a, #c98f1a); }
+.swatch-dot.hologram { background: linear-gradient(135deg, #2ce0c8, #60a5fa); }
+.swatch-dot.clay { background: linear-gradient(135deg, #d88c6f, #9f523a); }
+
+.format-tag.print {
+  color: #fde047;
+  border-color: rgba(253, 224, 71, 0.38);
+  background: rgba(253, 224, 71, 0.1);
+}
+
 /* Legal / Documentation Pages */
 .legal-hero {
   padding: 52px 0 28px;
@@ -935,6 +1041,7 @@ h1, h2, h3 {
   .hero-grid,
   .cards-grid,
   .steps-grid,
+  .studio-grid,
   .export-panel {
     grid-template-columns: 1fr;
   }

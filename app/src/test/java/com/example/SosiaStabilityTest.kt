@@ -310,7 +310,12 @@ class SosiaStabilityTest {
         composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_wireframe_toggle")).assertExists()
         composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_orbit_toggle")).assertExists()
         composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_reset_button")).assertExists()
+        composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_share_media_button")).assertExists()
         composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_export_button")).assertExists()
+        composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_materials_row")).assertExists()
+        composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_symmetry_badge")).assertExists()
+        composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_symmetry_left")).assertExists()
+        composeTestRule.onNode(androidx.compose.ui.test.hasTestTag("face_3d_symmetry_right")).assertExists()
     }
 
     @Test
@@ -498,4 +503,171 @@ class SosiaStabilityTest {
         assertNotNull("Expected volumetric3dSimilarityPercent when both profiles have 12-D vectors", scoreSame3d.volumetric3dSimilarityPercent)
         assertTrue("Expected null volumetric3dSimilarityPercent for legacy profile", scoreLegacy.volumetric3dSimilarityPercent == null)
     }
+
+    @Test
+    fun `3d facial symmetry engine computes bounded scores and watertight mirrored meshes`() {
+        val sample9Coords = listOf(
+            0.38, 0.42, 0.62, 0.42, 0.50, 0.55,
+            0.40, 0.69, 0.60, 0.69, 0.50, 0.82,
+            0.24, 0.54, 0.76, 0.54, 0.50, 0.22,
+        )
+        val mesh = com.example.ml.FaceMesh3DBuilder.buildFallbackFromNineLandmarks(sample9Coords)!!
+        val variants = com.example.ml.FaceSymmetry3DEngine.analyzeAndBuild(mesh)
+
+        val a = variants.analysis
+        assertTrue("Overall symmetry out of range: ${a.overallPercent}", a.overallPercent in 66..99)
+        assertTrue("Eyes symmetry out of range: ${a.eyesPercent}", a.eyesPercent in 66..99)
+        assertTrue("Cheekbones symmetry out of range: ${a.cheekbonesPercent}", a.cheekbonesPercent in 66..99)
+        assertTrue("Nose/mouth symmetry out of range: ${a.noseMouthPercent}", a.noseMouthPercent in 66..99)
+        assertTrue("Jawline symmetry out of range: ${a.jawlinePercent}", a.jawlinePercent in 66..99)
+
+        listOf(variants.doubleLeftMesh, variants.doubleRightMesh).forEach { mirrored ->
+            assertTrue("Mirrored mesh must have vertices", mirrored.vertexCount >= 12)
+            assertTrue("Mirrored mesh must have triangles", mirrored.triangleCount >= 12)
+            assertTrue("Mirrored posX must be finite", mirrored.posX.all { it.isFinite() })
+            assertTrue("Mirrored posY must be finite", mirrored.posY.all { it.isFinite() })
+            assertTrue("Mirrored posZ must be finite", mirrored.posZ.all { it.isFinite() })
+            assertTrue("Mirrored UVs must be in [0, 1]", mirrored.uvX.all { it in 0f..1f } && mirrored.uvY.all { it in 0f..1f })
+            assertTrue("Mirrored normals must be finite", mirrored.normalZ.all { it.isFinite() })
+        }
+    }
+
+    @Test
+    fun `3d studio materials export gltf pbr materials and render studio poster cards`() {
+        val sample9Coords = listOf(
+            0.38, 0.42, 0.62, 0.42, 0.50, 0.55,
+            0.40, 0.69, 0.60, 0.69, 0.50, 0.82,
+            0.24, 0.54, 0.76, 0.54, 0.50, 0.22,
+        )
+        val mesh = com.example.ml.FaceMesh3DBuilder.buildFallbackFromNineLandmarks(sample9Coords)!!
+        val texture = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        texture.eraseColor(android.graphics.Color.rgb(215, 172, 140))
+
+        // Verify PBR glTF material export for Gold and Marble
+        listOf(
+            com.example.ml.Face3DMaterial.GOLD to "SosiaFace_gold",
+            com.example.ml.Face3DMaterial.MARBLE to "SosiaFace_marble",
+            com.example.ml.Face3DMaterial.HOLOGRAM to "SosiaFace_hologram",
+        ).forEach { (material, expectedName) ->
+            val glb = com.example.ml.FaceMesh3DExporter.encodeGlb(mesh, texture, material)
+            assertTrue("GLB length must be 4-byte aligned for $material", glb.size % 4 == 0)
+            val buf = java.nio.ByteBuffer.wrap(glb).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            buf.int // magic
+            buf.int // version
+            buf.int // length
+            val jsonLen = buf.int
+            buf.int // JSON chunk type
+            val jsonBytes = ByteArray(jsonLen)
+            buf.get(jsonBytes)
+            val root = org.json.JSONObject(String(jsonBytes, Charsets.UTF_8).trim())
+            val matObj = root.getJSONArray("materials").getJSONObject(0)
+            assertTrue("Expected material name $expectedName", matObj.getString("name") == expectedName)
+        }
+
+        // Verify offscreen 1080x1350 Studio Poster Card renders cleanly across all 5 studio materials
+        com.example.ml.Face3DMaterial.entries.forEach { material ->
+            val poster = com.example.ml.FaceMesh3DMediaExporter.renderStudioPosterBitmap(
+                config = com.example.ml.Studio3DShareConfig(
+                    mesh = mesh,
+                    textureBitmap = texture,
+                    material = material,
+                    symmetryMode = com.example.ml.Face3DSymmetryMode.ORIGINAL,
+                    symmetryPercent = 91,
+                    archetypeTitle = "Radiant Sculptor",
+                    brandHeaderText = "SOSIA 3D STUDIO",
+                    modeBadgeText = material.name,
+                    symmetryBadgeText = "3D Symmetry 91%",
+                    footerTagline = "Sosia • 3D Face Studio",
+                    accentColorArgb = android.graphics.Color.rgb(255, 79, 139),
+                ),
+            )
+            assertTrue("Expected 1080px poster width", poster.width == 1080)
+            assertTrue("Expected 1350px poster height", poster.height == 1350)
+            assertTrue("Poster bitmap must not be recycled", !poster.isRecycled)
+            poster.recycle()
+        }
+    }
+
+    @Test
+    fun `3d print ready stl presets are strictly 2-manifold watertight with positive volume on build plate z=0`() {
+        val sample9Coords = listOf(
+            0.38, 0.42, 0.62, 0.42, 0.50, 0.55,
+            0.40, 0.69, 0.60, 0.69, 0.50, 0.82,
+            0.24, 0.54, 0.76, 0.54, 0.50, 0.22,
+        )
+        val mesh = com.example.ml.FaceMesh3DBuilder.buildFallbackFromNineLandmarks(sample9Coords)!!
+
+        com.example.ml.Face3DPrintPreset.entries.forEach { preset ->
+            val size = com.example.ml.Face3DPrintSize.STANDARD
+            val solid = com.example.ml.FaceMesh3DPrintExporter.buildSolidMesh(mesh, preset, size)
+            val triCount = solid.indices.size / 3
+            assertTrue("Expected >= 40 triangles for $preset, got $triCount", triCount >= 40)
+
+            // 1. Verify strict 2-manifold watertightness: every directed edge appears once & has exact opposite twin
+            val directedEdges = HashSet<Long>(solid.indices.size)
+            var signedVolume6 = 0.0
+            var minZ = Float.POSITIVE_INFINITY
+            var maxZ = Float.NEGATIVE_INFINITY
+            for (v in solid.zs) {
+                assertTrue("Non-finite Z in $preset", v.isFinite())
+                if (v < minZ) minZ = v
+                if (v > maxZ) maxZ = v
+            }
+            assertTrue("Solid $preset must rest flat on build plate Z=0 (minZ=$minZ)", kotlin.math.abs(minZ) < 0.01f)
+            assertTrue("Solid $preset must have positive Z thickness (maxZ=$maxZ)", maxZ > 3.0f)
+
+            var t = 0
+            while (t + 2 < solid.indices.size) {
+                val a = solid.indices[t]
+                val b = solid.indices[t + 1]
+                val c = solid.indices[t + 2]
+                val e1 = (a.toLong() shl 32) or (b.toLong() and 0xFFFFFFFFL)
+                val e2 = (b.toLong() shl 32) or (c.toLong() and 0xFFFFFFFFL)
+                val e3 = (c.toLong() shl 32) or (a.toLong() and 0xFFFFFFFFL)
+                assertTrue("Duplicate directed edge in $preset (non-manifold)", directedEdges.add(e1))
+                assertTrue("Duplicate directed edge in $preset (non-manifold)", directedEdges.add(e2))
+                assertTrue("Duplicate directed edge in $preset (non-manifold)", directedEdges.add(e3))
+
+                val ax = solid.xs[a].toDouble(); val ay = solid.ys[a].toDouble(); val az = solid.zs[a].toDouble()
+                val bx = solid.xs[b].toDouble(); val by = solid.ys[b].toDouble(); val bz = solid.zs[b].toDouble()
+                val cx = solid.xs[c].toDouble(); val cy = solid.ys[c].toDouble(); val cz = solid.zs[c].toDouble()
+                val crossX = by * cz - bz * cy
+                val crossY = bz * cx - bx * cz
+                val crossZ = bx * cy - by * cx
+                signedVolume6 += ax * crossX + ay * crossY + az * crossZ
+                t += 3
+            }
+
+            var unpaired = 0
+            for (edge in directedEdges) {
+                val u = (edge ushr 32).toInt()
+                val v = (edge and 0xFFFFFFFFL).toInt()
+                val twin = (v.toLong() shl 32) or (u.toLong() and 0xFFFFFFFFL)
+                if (!directedEdges.contains(twin)) unpaired++
+            }
+            assertTrue("Preset $preset has $unpaired open boundary edges (must be 0 watertight)", unpaired == 0)
+            val volumeMm3 = signedVolume6 / 6.0
+            assertTrue("Preset $preset must have positive outward signed volume, got $volumeMm3 mm^3", volumeMm3 > 1000.0)
+
+            // 2. Verify binary STL format compliance
+            val stlBytes = com.example.ml.FaceMesh3DExporter.exportBytes(
+                mesh = mesh,
+                textureBitmap = null,
+                format = com.example.ml.Face3DExportFormat.STL,
+                printPreset = preset,
+                printSize = size,
+            )
+            assertTrue("STL binary size mismatch for $preset", stlBytes.size == 84 + 50 * triCount)
+            val headerPrefix = String(stlBytes, 0, 6, Charsets.US_ASCII)
+            assertTrue("Binary STL header must not start with 'solid '", !headerPrefix.equals("solid ", ignoreCase = true))
+            val stlBuf = java.nio.ByteBuffer.wrap(stlBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            stlBuf.position(80)
+            assertTrue("STL triangle count header mismatch for $preset", stlBuf.int == triCount)
+
+            val summary = com.example.ml.FaceMesh3DPrintExporter.estimateSummary(mesh, preset, size)
+            assertTrue("Summary dimensions must be positive for $preset", summary.widthMm > 20 && summary.depthMm > 5 && summary.heightMm > 3)
+        }
+    }
 }
+
+

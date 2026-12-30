@@ -574,7 +574,7 @@ object FaceMesh3DBuilder {
         return dx * dx + dy * dy
     }
 
-    private fun enforceFrontFacingWinding(
+    internal fun enforceFrontFacingWinding(
         posX: FloatArray,
         posY: FloatArray,
         triangles: ShortArray,
