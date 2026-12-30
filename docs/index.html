@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sosia — Trova i tuoi sosia nel mondo &amp; Maschera 3D Esportabile</title>
   <meta name="description" content="Analizza i tratti del viso con l'AI, genera la tua maschera 3D fotorealistica esportabile in .GLB e .OBJ, scopri i tuoi sosia nell'Atlante Globale e chatta con chi ti assomiglia.">
+  <meta property="og:title" content="Sosia — Trova i tuoi sosia nel mondo &amp; Maschera 3D Esportabile">
+  <meta property="og:description" content="Analisi facciale AI, maschera 3D fotorealistica esportabile in .GLB e .OBJ, Atlante Globale e chat 1-a-1.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="./assets/promo-it.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="./assets/promo-it.png">
+  <link rel="icon" type="image/png" href="./assets/app-icon.png">
+  <link rel="apple-touch-icon" href="./assets/app-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -14,19 +22,15 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./index.html" aria-label="Sosia Home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <circle cx="9" cy="10" r="2.2" stroke="#2CE0C8" stroke-width="1.8"/>
-            <circle cx="15" cy="10" r="2.2" stroke="#60A5FA" stroke-width="1.8"/>
-            <path d="M12 3C7.5 3 4.5 6.8 4.5 11.5C4.5 16.5 8 21 12 21C16 21 19.5 16.5 19.5 11.5C19.5 6.8 16.5 3 12 3Z" stroke="#F3F6FB" stroke-width="1.6"/>
-            <path d="M9.2 15.6C10.1 16.4 11 16.8 12 16.8C13 16.8 13.9 16.4 14.8 15.6" stroke="#2CE0C8" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
+        <span class="brand-mark">
+          <img src="./assets/app-icon.png" alt="Icona ufficiale dell'app Sosia" width="40" height="40">
         </span>
         <span>Sosia</span>
       </a>
 
       <nav class="nav-links" aria-label="Navigazione principale">
         <a href="./index.html" class="active" data-i18n="nav_home">App</a>
+        <a href="#gallery" data-i18n="nav_gallery" data-lang-href-it="#gallery" data-lang-href-en="#gallery-en">Schermate</a>
         <a href="#export-3d" data-i18n="nav_3d" data-lang-href-it="#export-3d" data-lang-href-en="#export-3d-en">Maschera 3D</a>
         <a href="#features" data-i18n="nav_features" data-lang-href-it="#features" data-lang-href-en="#features-en">Funzionalità</a>
         <a href="./privacy.html" data-i18n="nav_privacy">Privacy Policy</a>
@@ -45,13 +49,19 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="eyebrow">Android · Analisi Facciale AI &amp; Maschera 3D</span>
+            <div class="hero-app-badge">
+              <img class="hero-app-icon" src="./assets/app-icon.png" alt="Icona app Sosia" width="60" height="60">
+              <div class="hero-app-meta">
+                <span class="eyebrow">Android · Analisi Facciale AI &amp; Maschera 3D</span>
+                <span class="hero-app-sub">Sosia v10.0 · Google Play</span>
+              </div>
+            </div>
             <h1>Scopri i tuoi sosia e crea la tua maschera 3D.</h1>
             <p class="hero-subtitle">
               Sosia mappa 478 punti 3D del tuo volto, genera una maschera 3D fotorealistica esportabile nei formati standard <strong>.GLB</strong> e <strong>.OBJ</strong> e confronta la tua firma facciale nell’Atlante Globale per trovare chi ti assomiglia di più.
             </p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#download">Disponibile su Google Play</a>
+              <a class="btn btn-primary" href="#gallery">Guarda l’app dal vivo</a>
               <a class="btn btn-secondary" href="#export-3d">Scopri l’Export 3D</a>
             </div>
             <div class="hero-trust">
@@ -61,48 +71,201 @@
             </div>
           </div>
 
-          <div class="device-card" aria-label="Anteprima analisi geometrica Sosia">
-            <div class="mesh-stage">
-              <svg class="mesh-svg" viewBox="0 0 240 240" fill="none" role="img" aria-label="Reticolo geometrico facciale Sosia">
-                <defs>
-                  <linearGradient id="meshGrad" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#2CE0C8"/>
-                    <stop offset="1" stop-color="#60A5FA"/>
-                  </linearGradient>
-                </defs>
-                <ellipse cx="120" cy="122" rx="68" ry="86" stroke="url(#meshGrad)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/>
-                <path d="M84 98 L156 98 L120 132 Z" stroke="#2CE0C8" stroke-width="1.5" opacity="0.85"/>
-                <path d="M84 98 L68 124 L94 166 L120 194 L146 166 L172 124 L156 98" stroke="#60A5FA" stroke-width="1.4" opacity="0.8"/>
-                <path d="M120 58 L84 98 M120 58 L156 98 M120 132 L94 166 M120 132 L146 166 M94 166 L146 166" stroke="url(#meshGrad)" stroke-width="1.3" opacity="0.75"/>
-                <circle cx="120" cy="58" r="5" fill="#2CE0C8"/>
-                <circle cx="84" cy="98" r="5" fill="#2CE0C8"/>
-                <circle cx="156" cy="98" r="5" fill="#2CE0C8"/>
-                <circle cx="120" cy="132" r="5" fill="#60A5FA"/>
-                <circle cx="68" cy="124" r="4.5" fill="#60A5FA"/>
-                <circle cx="172" cy="124" r="4.5" fill="#60A5FA"/>
-                <circle cx="94" cy="166" r="4.5" fill="#2CE0C8"/>
-                <circle cx="146" cy="166" r="4.5" fill="#2CE0C8"/>
-                <circle cx="120" cy="194" r="5" fill="#60A5FA"/>
-              </svg>
-              <div class="metric-pills">
-                <div class="metric-pill">
-                  <div class="metric-label">Affinità Top</div>
-                  <div class="metric-value">92% · Alta</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">Mesh Facciale</div>
-                  <div class="metric-value">478 Punti 3D</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">Export 3D</div>
-                  <div class="metric-value">.GLB · .OBJ</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">Atlante Globale</div>
-                  <div class="metric-value">Match nel mondo</div>
-                </div>
-              </div>
+          <div class="hero-phones" aria-label="Anteprima reale dell'app Sosia">
+            <div
+              class="phone-frame hero-phone-primary"
+              role="button"
+              tabindex="0"
+              data-lightbox-open="it"
+              data-shot-index="1"
+              aria-label="Ingrandisci anteprima Maschera 3D fotorealistica"
+            >
+              <img
+                src="./assets/screenshots/02-mask-3d.png"
+                alt="Schermata Maschera 3D fotorealistica di Sosia con landmark facciali"
+                loading="eager"
+              >
             </div>
+            <div
+              class="phone-frame hero-phone-secondary"
+              role="button"
+              tabindex="0"
+              data-lightbox-open="it"
+              data-shot-index="4"
+              aria-label="Ingrandisci anteprima Atlante Globale dei sosia"
+            >
+              <img
+                src="./assets/screenshots/05-global-atlas.png"
+                alt="Schermata Atlante Globale di Sosia con confronto sosia al 92%"
+                loading="eager"
+              >
+            </div>
+            <div class="hero-float-badge">
+              <div class="metric-label">Mesh 3D · Top Match</div>
+              <div class="metric-value">478 Punti · 92%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="promo-section" aria-label="Illustrazione promozionale Sosia">
+        <div class="container">
+          <div class="promo-frame">
+            <img
+              src="./assets/promo-it.png"
+              alt="Sosia — Trova i tuoi sosia, scopri chi ti assomiglia dall'altra parte del mondo con analisi facciale AI, Atlante Globale, chat 1-a-1 e privacy totale"
+              loading="eager"
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="gallery" class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">Anteprima Reale · 6 Schermate</span>
+            <h2>L’esperienza Sosia, schermata per schermata</h2>
+            <p>Dallo scatto alla maschera 3D fotorealistica, fino ai match nell’Atlante Globale e alle chat 1-a-1. Tocca qualsiasi immagine per ingrandirla.</p>
+          </div>
+
+          <div class="gallery-grid">
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="0"
+                aria-label="Ingrandisci schermata 01: Scansione AI del volto"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/01-scan-studio.png"
+                    alt="Schermata Facial Landmark Studio durante la scansione AI del volto"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">01 · Scansione AI</span>
+                <h3>Studio di Mappatura Facciale</h3>
+                <p>Seleziona un ritratto o scatta un selfie: Sosia rileva automaticamente il volto e avvia l’analisi dei landmark in pochi secondi.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="1"
+                aria-label="Ingrandisci schermata 02: Maschera 3D fotorealistica"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/02-mask-3d.png"
+                    alt="Schermata Maschera 3D fotorealistica interattiva con reticolo landmark"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">02 · Maschera 3D</span>
+                <h3>Volto 3D Fotorealistico</h3>
+                <p>Mesh 3D ricostruita sul dispositivo dai punti landmark e dalla texture reale del ritratto, ruotabile ed esportabile in .GLB e .OBJ.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="2"
+                aria-label="Ingrandisci schermata 03: Firma geometrica AI"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/03-landmark-signature.png"
+                    alt="Schermata Firma Geometrica AI con archetipo e vettore proporzioni a 8 assi"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">03 · Firma Geometrica</span>
+                <h3>Archetipo e Vettore a 8 Assi</h3>
+                <p>Visualizza forma del viso, occhi, naso, mascella e tutti i parametri biometrici estratti per confrontare i profili in modo oggettivo.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="3"
+                aria-label="Ingrandisci schermata 04: Lettura ludica AI"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/04-portrait-vibes.png"
+                    alt="Schermata Portrait Vibes con indice armonia, età apparente e stima professione"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">04 · Ritratto Ludico</span>
+                <h3>Stime Creative &amp; Professione</h3>
+                <p>Indice di armonia, fascia d’età apparente, nuance osservate di occhi e capelli, tratti distintivi e ipotesi giocosa di carattere e lavoro.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="4"
+                aria-label="Ingrandisci schermata 05: Atlante Globale dei sosia"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/05-global-atlas.png"
+                    alt="Schermata Atlante Globale con mappa mondiale e confronto sosia al 92%"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">05 · Atlante Globale</span>
+                <h3>Confronto Sosia nel Mondo</h3>
+                <p>Esplora la mappa globale, filtra per stesso sesso o sesso opposto e confronta fianco a fianco i tuoi migliori match con punteggio e profondità 3D.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="it"
+                data-shot-index="5"
+                aria-label="Ingrandisci schermata 06: Chat 1-a-1 con i sosia"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/06-lookalike-chats.png"
+                    alt="Schermata Lookalike Chats con conversazioni private e badge somiglianza"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">06 · Messaggi</span>
+                <h3>Chat 1-a-1 con i tuoi Sosia</h3>
+                <p>Contatta direttamente i profili più affini da tutto il mondo con percentuale di compatibilità sempre visibile e strumenti di sicurezza integrati.</p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -166,7 +329,7 @@
             <article class="card">
               <div class="card-icon">AI</div>
               <h3>Firma Geometrica a 478 Punti</h3>
-              <p>Scatta un selfie o scegli un ritratto dalla galleria: l’AI rileva 478 landmark 3D, proporzioni facciali, forma del viso, colore degli occhi e stile dei capelli.</p>
+              <p>Scatta un selfie o scegli un ritratto dalla galleria: l’AI rileva 478 landmark 3D, rapporti volumetrici rigidi, proporzioni facciali, colore degli occhi e stile dei capelli.</p>
             </article>
             <article class="card">
               <div class="card-icon">3D</div>
@@ -225,11 +388,14 @@
       <section id="download" class="section">
         <div class="container">
           <div class="cta-panel">
-            <div>
-              <h2>Trasparenza, sicurezza e supporto</h2>
-              <p>
-                Le analisi AI e le percentuali di somiglianza di Sosia hanno esclusivamente finalità ludiche e di intrattenimento e non costituiscono identificazione biometrica ufficiale. Per domande o supporto scrivi a <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>.
-              </p>
+            <div class="cta-brand-row">
+              <img class="cta-app-icon" src="./assets/app-icon.png" alt="Icona ufficiale Sosia" width="74" height="74" loading="lazy">
+              <div>
+                <h2>Trasparenza, sicurezza e supporto</h2>
+                <p>
+                  Le analisi AI e le percentuali di somiglianza di Sosia hanno esclusivamente finalità ludiche e di intrattenimento e non costituiscono identificazione biometrica ufficiale. Per domande o supporto scrivi a <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a>.
+                </p>
+              </div>
             </div>
             <div class="hero-actions" style="margin-bottom:0;">
               <a class="btn btn-primary" href="./privacy.html">Norme sulla Privacy</a>
@@ -245,13 +411,19 @@
       <section class="hero">
         <div class="container hero-grid">
           <div>
-            <span class="eyebrow">Android · AI Facial Analysis &amp; 3D Mask</span>
+            <div class="hero-app-badge">
+              <img class="hero-app-icon" src="./assets/app-icon.png" alt="Sosia app icon" width="60" height="60" loading="lazy">
+              <div class="hero-app-meta">
+                <span class="eyebrow">Android · AI Facial Analysis &amp; 3D Mask</span>
+                <span class="hero-app-sub">Sosia v10.0 · Google Play</span>
+              </div>
+            </div>
             <h1>Discover your lookalikes and export your 3D face mask.</h1>
             <p class="hero-subtitle">
               Sosia maps 478 3D facial landmarks, generates a photorealistic 3D mask exportable in standard <strong>.GLB</strong> and <strong>.OBJ</strong> formats, and compares your facial signature against the Global Atlas to find your closest matches worldwide.
             </p>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="#download-en">Available on Google Play</a>
+              <a class="btn btn-primary" href="#gallery-en">See the App in Action</a>
               <a class="btn btn-secondary" href="#export-3d-en">Explore 3D Export</a>
             </div>
             <div class="hero-trust">
@@ -261,48 +433,201 @@
             </div>
           </div>
 
-          <div class="device-card" aria-label="Sosia geometric analysis preview">
-            <div class="mesh-stage">
-              <svg class="mesh-svg" viewBox="0 0 240 240" fill="none" role="img" aria-label="Sosia facial landmark mesh">
-                <defs>
-                  <linearGradient id="meshGradEn" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
-                    <stop stop-color="#2CE0C8"/>
-                    <stop offset="1" stop-color="#60A5FA"/>
-                  </linearGradient>
-                </defs>
-                <ellipse cx="120" cy="122" rx="68" ry="86" stroke="url(#meshGradEn)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.7"/>
-                <path d="M84 98 L156 98 L120 132 Z" stroke="#2CE0C8" stroke-width="1.5" opacity="0.85"/>
-                <path d="M84 98 L68 124 L94 166 L120 194 L146 166 L172 124 L156 98" stroke="#60A5FA" stroke-width="1.4" opacity="0.8"/>
-                <path d="M120 58 L84 98 M120 58 L156 98 M120 132 L94 166 M120 132 L146 166 M94 166 L146 166" stroke="url(#meshGradEn)" stroke-width="1.3" opacity="0.75"/>
-                <circle cx="120" cy="58" r="5" fill="#2CE0C8"/>
-                <circle cx="84" cy="98" r="5" fill="#2CE0C8"/>
-                <circle cx="156" cy="98" r="5" fill="#2CE0C8"/>
-                <circle cx="120" cy="132" r="5" fill="#60A5FA"/>
-                <circle cx="68" cy="124" r="4.5" fill="#60A5FA"/>
-                <circle cx="172" cy="124" r="4.5" fill="#60A5FA"/>
-                <circle cx="94" cy="166" r="4.5" fill="#2CE0C8"/>
-                <circle cx="146" cy="166" r="4.5" fill="#2CE0C8"/>
-                <circle cx="120" cy="194" r="5" fill="#60A5FA"/>
-              </svg>
-              <div class="metric-pills">
-                <div class="metric-pill">
-                  <div class="metric-label">Top Match</div>
-                  <div class="metric-value">92% · High</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">Face Mesh</div>
-                  <div class="metric-value">478 3D Nodes</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">3D Export</div>
-                  <div class="metric-value">.GLB · .OBJ</div>
-                </div>
-                <div class="metric-pill">
-                  <div class="metric-label">Global Atlas</div>
-                  <div class="metric-value">World Matches</div>
-                </div>
-              </div>
+          <div class="hero-phones" aria-label="Sosia real app preview">
+            <div
+              class="phone-frame hero-phone-primary"
+              role="button"
+              tabindex="0"
+              data-lightbox-open="en"
+              data-shot-index="1"
+              aria-label="Zoom Photorealistic 3D Mask preview"
+            >
+              <img
+                src="./assets/screenshots/02-mask-3d.png"
+                alt="Sosia Photorealistic 3D Face Mask screen with facial landmarks"
+                loading="eager"
+              >
             </div>
+            <div
+              class="phone-frame hero-phone-secondary"
+              role="button"
+              tabindex="0"
+              data-lightbox-open="en"
+              data-shot-index="4"
+              aria-label="Zoom Global Atlas lookalike match preview"
+            >
+              <img
+                src="./assets/screenshots/05-global-atlas.png"
+                alt="Sosia Global Atlas screen showing 92% side-by-side lookalike match"
+                loading="eager"
+              >
+            </div>
+            <div class="hero-float-badge">
+              <div class="metric-label">3D Mesh · Top Match</div>
+              <div class="metric-value">478 Points · 92%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="promo-section" aria-label="Sosia promotional banner">
+        <div class="container">
+          <div class="promo-frame">
+            <img
+              src="./assets/promo-en.png"
+              alt="Sosia — Find your lookalikes from around the world with Facial AI Analysis, Global Sosia Search, 1-to-1 Chat, and Total Privacy"
+              loading="lazy"
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="gallery-en" class="section">
+        <div class="container">
+          <div class="section-header">
+            <span class="eyebrow">Real App Preview · 6 Screens</span>
+            <h2>Inside Sosia, screen by screen</h2>
+            <p>From instant facial landmark mapping and photorealistic 3D reconstruction to worldwide lookalike matching and private 1-to-1 chats. Click any screen to enlarge.</p>
+          </div>
+
+          <div class="gallery-grid">
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="0"
+                aria-label="Zoom screen 01: Facial Landmark Studio"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/01-scan-studio.png"
+                    alt="Sosia Facial Landmark Studio scanning a portrait with AI"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">01 · AI Scan</span>
+                <h3>Facial Landmark Studio</h3>
+                <p>Snap a selfie or pick a portrait: Sosia detects the face on-device and maps your facial geometry in seconds.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="1"
+                aria-label="Zoom screen 02: Photorealistic 3D Mask"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/02-mask-3d.png"
+                    alt="Sosia Photorealistic 3D Face Mask with interactive landmark overlay"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">02 · 3D Volumetric Mask</span>
+                <h3>Your Photorealistic 3D Face</h3>
+                <p>Reconstructed right on your device from your 3D landmarks and portrait texture—orbit freely and export in .GLB or .OBJ.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="2"
+                aria-label="Zoom screen 03: AI Landmark Signature"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/03-landmark-signature.png"
+                    alt="Sosia AI Landmark Signature with facial archetype and 8-axis geometric feature vector"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">03 · Geometric Signature</span>
+                <h3>Archetype &amp; 8-Axis Vector</h3>
+                <p>Inspect face shape, eye shape, nose profile, jawline, and objective geometric ratios powering every lookalike comparison.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="3"
+                aria-label="Zoom screen 04: Portrait Vibes & Estimates"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/04-portrait-vibes.png"
+                    alt="Sosia Portrait Vibes & Estimates showing charm index, age range, and profession guess"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">04 · Playful AI Reading</span>
+                <h3>Portrait Vibes &amp; Estimates</h3>
+                <p>Lighthearted charm &amp; harmony score, apparent age range, hair/eye/skin tones, distinctive marks, and creative career guess.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="4"
+                aria-label="Zoom screen 05: Global Atlas"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/05-global-atlas.png"
+                    alt="Sosia Global Atlas map and side-by-side 92% lookalike match comparison"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">05 · Global Atlas</span>
+                <h3>Worldwide Lookalike Index</h3>
+                <p>Explore the interactive global map, filter by same or opposite sex, and compare side-by-side matches backed by 3D facial depth.</p>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-open="en"
+                data-shot-index="5"
+                aria-label="Zoom screen 06: Lookalike Chats"
+              >
+                <div class="phone-frame shot-phone">
+                  <img
+                    src="./assets/screenshots/06-lookalike-chats.png"
+                    alt="Sosia Lookalike Chats showing private 1-to-1 conversations and match percentages"
+                    loading="lazy"
+                  >
+                </div>
+              </button>
+              <div class="shot-meta">
+                <span class="shot-kicker">06 · Sosia Messages</span>
+                <h3>1-to-1 Lookalike Chats</h3>
+                <p>Message your closest matches directly inside the app with similarity badges, city tags, and built-in block &amp; report safety controls.</p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -366,7 +691,7 @@
             <article class="card">
               <div class="card-icon">AI</div>
               <h3>478-Point Facial Signature</h3>
-              <p>Take a selfie or pick a portrait from Android Photo Picker. AI detects 478 3D landmarks, facial proportions, face shape, eye color, and hairstyle.</p>
+              <p>Take a selfie or pick a portrait from Android Photo Picker. AI detects 478 3D landmarks, rigid volumetric ratios, facial proportions, eye color, and hairstyle.</p>
             </article>
             <article class="card">
               <div class="card-icon">3D</div>
@@ -400,11 +725,14 @@
       <section id="download-en" class="section">
         <div class="container">
           <div class="cta-panel">
-            <div>
-              <h2>Transparency, Safety &amp; Support</h2>
-              <p>
-                Sosia's AI analysis and lookalike similarity scores are created solely for entertainment purposes and are not official biometric identification. Contact <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a> for any inquiries.
-              </p>
+            <div class="cta-brand-row">
+              <img class="cta-app-icon" src="./assets/app-icon.png" alt="Official Sosia app icon" width="74" height="74" loading="lazy">
+              <div>
+                <h2>Transparency, Safety &amp; Support</h2>
+                <p>
+                  Sosia's AI analysis and lookalike similarity scores are created solely for entertainment purposes and are not official biometric identification. Contact <a href="mailto:michele.gobbi@gmail.com">michele.gobbi@gmail.com</a> for any inquiries.
+                </p>
+              </div>
             </div>
             <div class="hero-actions" style="margin-bottom:0;">
               <a class="btn btn-primary" href="./privacy.html">Privacy Policy</a>
@@ -428,31 +756,143 @@
     </div>
   </footer>
 
+  <!-- Accessible Screenshot Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Anteprima schermata Sosia">
+    <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Chiudi anteprima">✕</button>
+    <div class="lightbox-inner">
+      <div class="lightbox-stage">
+        <button type="button" id="lightbox-prev" class="lightbox-nav" aria-label="Schermata precedente">‹</button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="">
+        <button type="button" id="lightbox-next" class="lightbox-nav" aria-label="Schermata successiva">›</button>
+      </div>
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+      <div id="lightbox-subcaption" class="lightbox-subcaption"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const i18n = {
-        it: { nav_home: 'App', nav_3d: 'Maschera 3D', nav_features: 'Funzionalità', nav_privacy: 'Privacy Policy', nav_delete: 'Elimina Dati' },
-        en: { nav_home: 'App', nav_3d: '3D Mask', nav_features: 'Features', nav_privacy: 'Privacy Policy', nav_delete: 'Delete Data' }
+        it: {
+          nav_home: 'App',
+          nav_gallery: 'Schermate',
+          nav_3d: 'Maschera 3D',
+          nav_features: 'Funzionalità',
+          nav_privacy: 'Privacy Policy',
+          nav_delete: 'Elimina Dati'
+        },
+        en: {
+          nav_home: 'App',
+          nav_gallery: 'Screenshots',
+          nav_3d: '3D Mask',
+          nav_features: 'Features',
+          nav_privacy: 'Privacy Policy',
+          nav_delete: 'Delete Data'
+        }
       };
+
+      const shots = {
+        it: [
+          { src: './assets/screenshots/01-scan-studio.png', title: '01 · Studio di Mappatura Facciale', desc: 'Rilevamento volto in tempo reale con analisi AI dei tratti.' },
+          { src: './assets/screenshots/02-mask-3d.png', title: '02 · Volto 3D Fotorealistico', desc: 'Maschera 3D ricostruita sul dispositivo, esportabile in .GLB e .OBJ.' },
+          { src: './assets/screenshots/03-landmark-signature.png', title: '03 · Firma Geometrica AI', desc: 'Archetipo facciale, tratti chiave e vettore geometrico a 8 assi.' },
+          { src: './assets/screenshots/04-portrait-vibes.png', title: '04 · Ritratto Ludico & Stime', desc: 'Indice di armonia, età apparente, carattere e professione stimata.' },
+          { src: './assets/screenshots/05-global-atlas.png', title: '05 · Atlante Globale dei Sosia', desc: 'Mappa mondiale con confronto affiancato e match fino al 92%.' },
+          { src: './assets/screenshots/06-lookalike-chats.png', title: '06 · Chat 1-a-1 con i Sosia', desc: 'Messaggistica privata integrata con i profili più compatibili.' }
+        ],
+        en: [
+          { src: './assets/screenshots/01-scan-studio.png', title: '01 · Facial Landmark Studio', desc: 'Instant on-device face detection and AI landmark mapping.' },
+          { src: './assets/screenshots/02-mask-3d.png', title: '02 · Your Photorealistic 3D Face', desc: 'Interactive 3D mask built on-device and exportable in .GLB & .OBJ.' },
+          { src: './assets/screenshots/03-landmark-signature.png', title: '03 · AI Landmark Signature', desc: 'Facial archetype, key traits, and 8-axis geometric feature vector.' },
+          { src: './assets/screenshots/04-portrait-vibes.png', title: '04 · Portrait Vibes & Estimates', desc: 'Charm & harmony index, age estimate, personality, and profession guess.' },
+          { src: './assets/screenshots/05-global-atlas.png', title: '05 · Global Atlas', desc: 'Worldwide lookalike map with side-by-side 92% match comparison.' },
+          { src: './assets/screenshots/06-lookalike-chats.png', title: '06 · Lookalike Chats', desc: 'Private 1-to-1 messaging with your closest global matches.' }
+        ]
+      };
+
+      let currentLang = 'it';
+      let currentShot = 0;
+
       function setLang(lang) {
-        const chosen = lang === 'en' ? 'en' : 'it';
-        document.documentElement.lang = chosen;
+        currentLang = lang === 'en' ? 'en' : 'it';
+        document.documentElement.lang = currentLang;
         document.querySelectorAll('[data-lang-block]').forEach(el => {
-          el.classList.toggle('visible', el.getAttribute('data-lang-block') === chosen);
+          el.classList.toggle('visible', el.getAttribute('data-lang-block') === currentLang);
         });
         document.querySelectorAll('[data-set-lang]').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-set-lang') === chosen);
+          btn.classList.toggle('active', btn.getAttribute('data-set-lang') === currentLang);
         });
         document.querySelectorAll('[data-i18n]').forEach(el => {
           const key = el.getAttribute('data-i18n');
-          if (i18n[chosen][key]) el.textContent = i18n[chosen][key];
+          if (i18n[currentLang][key]) el.textContent = i18n[currentLang][key];
         });
         document.querySelectorAll('[data-lang-href-it]').forEach(el => {
-          const targetHref = el.getAttribute('data-lang-href-' + chosen);
+          const targetHref = el.getAttribute('data-lang-href-' + currentLang);
           if (targetHref) el.setAttribute('href', targetHref);
         });
-        try { localStorage.setItem('sosia_site_lang', chosen); } catch (e) {}
+        try { localStorage.setItem('sosia_site_lang', currentLang); } catch (e) {}
       }
+
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      const lbCap = document.getElementById('lightbox-caption');
+      const lbSub = document.getElementById('lightbox-subcaption');
+
+      function renderLightbox() {
+        const list = shots[currentLang] || shots.it;
+        const item = list[(currentShot + list.length) % list.length];
+        lbImg.src = item.src;
+        lbImg.alt = item.title;
+        lbCap.textContent = item.title;
+        lbSub.textContent = item.desc;
+      }
+
+      function openLightbox(index) {
+        currentShot = index;
+        renderLightbox();
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('[data-lightbox-open]').forEach(el => {
+        const idx = parseInt(el.getAttribute('data-shot-index') || '0', 10);
+        el.addEventListener('click', () => openLightbox(idx));
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openLightbox(idx);
+          }
+        });
+      });
+
+      document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+      document.getElementById('lightbox-prev').addEventListener('click', () => {
+        const len = (shots[currentLang] || shots.it).length;
+        currentShot = (currentShot - 1 + len) % len;
+        renderLightbox();
+      });
+      document.getElementById('lightbox-next').addEventListener('click', () => {
+        const len = (shots[currentLang] || shots.it).length;
+        currentShot = (currentShot + 1) % len;
+        renderLightbox();
+      });
+      lightbox.addEventListener('click', e => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', e => {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') document.getElementById('lightbox-prev').click();
+        if (e.key === 'ArrowRight') document.getElementById('lightbox-next').click();
+      });
+
       document.querySelectorAll('[data-set-lang]').forEach(btn => {
         btn.addEventListener('click', () => setLang(btn.getAttribute('data-set-lang')));
       });
